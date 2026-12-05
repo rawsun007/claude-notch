@@ -1325,4 +1325,9 @@ final class AppState: ObservableObject {
     var reAlertTimer: Timer?
     // Per-request nudge bookkeeping: how many times nudged, and when last.
     var reAlertState: [UUID: (count: Int, lastAt: Date)] = [:]
+
+    // Ring-until-answered (AppState+Sound.swift). The tick only exists while
+    // the setting is on and a live card is waiting.
+    var ringTimer: Timer?
+    var lastRingAt: Date?
 }

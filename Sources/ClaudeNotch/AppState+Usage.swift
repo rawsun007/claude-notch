@@ -153,7 +153,7 @@ extension AppState {
         }
     }
 
-    func setSoundMuted(_ on: Bool) { soundMuted = on; schedulePersist() }
+    func setSoundMuted(_ on: Bool) { soundMuted = on; schedulePersist(); updateRingTimer() }
 
     func setAlertSound(_ name: String) { alertSound = name; schedulePersist() }
 
@@ -374,5 +374,6 @@ extension AppState {
             announce(next)
         }
         updateReAlertTimer()
+        updateRingTimer()
     }
 }
