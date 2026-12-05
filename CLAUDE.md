@@ -164,6 +164,12 @@ back as the response.
   **AppState+Skills.swift**, page in **SettingsPage+Skills.swift**. Usage is
   counted from PostToolUse (tool `Skill`) and UserPromptExpansion.
   `claudenotch://settings/<page>` opens any Settings page.
+- **RingUntilAnswered.swift**: opt-in "Keep ringing until I answer"
+  (Settings > Sounds, off by default). Pure rules for replaying a blocking
+  card's alert every 3/5/10/20 s: oldest live card first, never for a stale
+  or minimized one. The tick lives in `AppState+Sound.swift`, started and
+  stopped from `recompute()`; the 3-minute re-alert skips its chime while it
+  is on.
 - **PromptCacheState.swift**: a session's prompt-cache state, forwarded from the
   status line's `prompt_cache` (CLI 2.1.251+). Decides when the notch says
   anything: only when the cache is cold or about to be AND a rebuild cost is
