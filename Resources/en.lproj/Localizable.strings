@@ -144,6 +144,9 @@
 /* Settings note. %d is a count of sessions */
 "%d running sessions are still on an older version. They pick it up when you restart them." = "%d running sessions are still on an older version. They pick it up when you restart them.";
 
+/* Ring interval choice. %d is a number of seconds */
+"%d seconds" = "%d seconds";
+
 /* Count of sessions being summarised */
 "%d sessions" = "%d sessions";
 
@@ -1066,6 +1069,9 @@
 "Keep on until I turn it off" = "Keep on until I turn it off";
 
 /* Settings toggle */
+"Keep ringing until I answer" = "Keep ringing until I answer";
+
+/* Settings toggle */
 "Keep the notch open" = "Keep the notch open";
 
 /* Tooltip on the hide-from-capture toggle */
@@ -1518,6 +1524,9 @@
 /* Changelog group heading */
 "Removed" = "Removed";
 
+/* Settings toggle explanation */
+"Replay the alert every few seconds while a permission, a dangerous command or a question waits, until you answer it. For when you are away from this screen. It stops once the card is answered, goes stale or you mute sounds." = "Replay the alert every few seconds while a permission, a dangerous command or a question waits, until you answer it. For when you are away from this screen. It stops once the card is answered, goes stale or you mute sounds.";
+
 /* Button: open a composer to send a follow-up message */
 "Reply" = "Reply";
 
@@ -1556,6 +1565,9 @@
 
 /* Skill menu */
 "Reveal in Finder" = "Reveal in Finder";
+
+/* Settings picker: how often the waiting alert repeats */
+"Ring every" = "Ring every";
 
 /* History filter: only requests flagged as dangerous */
 "Risky" = "Risky";
@@ -2084,6 +2096,9 @@
 
 /* Settings section heading. %@ is the version number */
 "What's new in v%@" = "What's new in v%@";
+
+/* Settings section heading: sounds for cards that block Claude */
+"When Claude is waiting on you" = "When Claude is waiting on you";
 
 /* Settings toggle explanation */
 "When a task finishes, compare the closing message against what the turn really did, and say so on the card if it claims a change it never made or says the tests pass when none ran. Off by default: it is an opinion about the work, and it stays quiet on an ordinary turn." = "When a task finishes, compare the closing message against what the turn really did, and say so on the card if it claims a change it never made or says the tests pass when none ran. Off by default: it is an opinion about the work, and it stays quiet on an ordinary turn.";

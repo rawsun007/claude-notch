@@ -302,6 +302,7 @@ struct SettingsSearchItem: Identifiable {
 
         .init(title: "Mute all sounds", keywords: "silence quiet", section: .sounds),
         .init(title: "Per-tool sounds", keywords: "pop up chime bash edit", section: .sounds),
+        .init(title: "Keep ringing until I answer", keywords: "repeat ring continuous alert away loud permission waiting", section: .sounds),
         .init(title: "Alert sound", keywords: "chime funk pop tink", section: .sounds),
 
         .init(title: "Cost caps", keywords: "budget session day week dollars limit", section: .budget),
@@ -1050,6 +1051,24 @@ struct SettingsView: View {
                     L("Different sound for different kinds of tool request.", comment: "Settings toggle explanation"),
                     Binding(get: { state.perToolSounds }, set: { state.setPerToolSounds($0) }))
             }
+
+            sectionLabel(L("When Claude is waiting on you", comment: "Settings section heading: sounds for cards that block Claude"))
+            group {
+                row(L("Keep ringing until I answer", comment: "Settings toggle"),
+                    L("Replay the alert every few seconds while a permission, a dangerous command or a question waits, until you answer it. For when you are away from this screen. It stops once the card is answered, goes stale or you mute sounds.", comment: "Settings toggle explanation"),
+                    Binding(get: { state.ringUntilAnswered }, set: { state.setRingUntilAnswered($0) }))
+                if state.ringUntilAnswered {
+                    divider
+                    pickerRow(L("Ring every", comment: "Settings picker: how often the waiting alert repeats"),
+                              selection: Binding(get: { state.ringInterval }, set: { state.setRingInterval($0) })) {
+                        ForEach(RingUntilAnswered.intervals, id: \.self) { s in
+                            Text(String(format: L("%d seconds", comment: "Ring interval choice. %d is a number of seconds"), Int(s))).tag(s)
+                        }
+                    }
+                }
+            }
+            .disabled(state.soundMuted)
+            .opacity(state.soundMuted ? 0.5 : 1)
 
             if state.perToolSounds {
                 sectionLabel(L("Sound per pop-up type", comment: "Settings section heading"))
