@@ -112,7 +112,10 @@ extension AppState {
         for req in permissionQueue where req.kind == .toolUse {
             guard reAlertDue(id: req.id, receivedAt: req.receivedAt, now: now) else { continue }
             noteReAlert(id: req.id, now: now)
-            play(.permission, toolName: req.toolName)
+            // Ring-until-answered is already playing this card's sound every
+            // few seconds; a second chime on top of it is just noise. The
+            // notification and the spoken ask below still go out.
+            if !ringUntilAnswered { play(.permission, toolName: req.toolName) }
             if mirrorToNotificationCenter { permissionMirror?.mirror(req) }
             // A replayed chime says "something needs you" but not what. Repeat
             // the ask so a VoiceOver user who missed the first one can act.
@@ -123,7 +126,7 @@ extension AppState {
         for q in questionQueue {
             guard reAlertDue(id: q.id, receivedAt: q.receivedAt, now: now) else { continue }
             noteReAlert(id: q.id, now: now)
-            play(.question)
+            if !ringUntilAnswered { play(.question) }
             Announcer.say(Announcer.announcement(for: q))
             bounceDockForAttention()
             return
