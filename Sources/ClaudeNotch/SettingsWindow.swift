@@ -2070,10 +2070,16 @@ struct SettingsView: View {
     /// of the same kind is the obvious way to write a patch's notes and it
     /// renders as two identical headings on the About page.
     static let whatsNew: [ChangeGroup] = [
+        ChangeGroup(kind: .added, items: [
+        "Keep ringing until I answer, in Settings > Sounds. A card that has Claude waiting on you replays its alert every few seconds until you answer it: a permission, a dangerous command, or a question. Off by default.",
+        "The sessions CSV export has an active_s column with each session's active time.",
+        ]),
         ChangeGroup(kind: .fixed, items: [
-        "Claude Code sessions left idle for more than a day count as running again. They were dropped from the notch's session list, and Settings said 3 sessions were on an older Claude Code when 7 were.",
-        "The Session icon in the Settings sidebar is no longer cut off at its left edge.",
-        "The Hooks card on the About page lines up with the other cards instead of its icon touching the card's edge.",
+        "Session times in History mean time spent working, not time the terminal was open. Breaks longer than five minutes no longer count.",
+        "Times past a day read as days, like 3d 10h, in the notch's Sessions and Projects tabs.",
+        ]),
+        ChangeGroup(kind: .changed, items: [
+        "The unlabeled green bar under each project in the notch's Projects tab is gone.",
         ]),
     ]
 }
