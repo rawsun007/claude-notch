@@ -548,6 +548,8 @@ extension AppState {
             stats: stats,
             alertSound: alertSound,
             perToolSounds: perToolSounds,
+            ringUntilAnswered: ringUntilAnswered,
+            ringInterval: ringInterval,
             perToolSoundMap: soundPrefs.perTool,
             eventSoundMap: soundPrefs.perEvent,
             repeatApprovals: repeatApprovals,

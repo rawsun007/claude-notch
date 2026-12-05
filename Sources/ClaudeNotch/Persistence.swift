@@ -14,6 +14,8 @@ enum Persistence {
         var stats: UsageStats? = nil
         var alertSound: String? = nil
         var perToolSounds: Bool? = nil
+        var ringUntilAnswered: Bool? = nil
+        var ringInterval: Double? = nil
         var perToolSoundMap: [String: String]? = nil
         var eventSoundMap: [String: String]? = nil
         var repeatApprovals: [String: Int]? = nil
@@ -176,6 +178,8 @@ extension Persistence.Snapshot {
             stats: try? c.decode(UsageStats.self, forKey: .stats),
             alertSound: try? c.decode(String.self, forKey: .alertSound),
             perToolSounds: try? c.decode(Bool.self, forKey: .perToolSounds),
+            ringUntilAnswered: try? c.decode(Bool.self, forKey: .ringUntilAnswered),
+            ringInterval: try? c.decode(Double.self, forKey: .ringInterval),
             perToolSoundMap: try? c.decode([String: String].self, forKey: .perToolSoundMap),
             eventSoundMap: try? c.decode([String: String].self, forKey: .eventSoundMap),
             repeatApprovals: try? c.decode([String: Int].self, forKey: .repeatApprovals),

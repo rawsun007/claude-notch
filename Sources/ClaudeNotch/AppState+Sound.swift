@@ -58,6 +58,16 @@ extension AppState {
         soundPrefs.sound(for: category)
     }
 
+    func setRingUntilAnswered(_ on: Bool) {
+        ringUntilAnswered = on
+        schedulePersist()
+    }
+
+    func setRingInterval(_ seconds: TimeInterval) {
+        ringInterval = RingUntilAnswered.clamp(seconds)
+        schedulePersist()
+    }
+
     func playChime() {
         play(.completed)
     }

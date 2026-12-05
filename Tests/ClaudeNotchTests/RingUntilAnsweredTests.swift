@@ -46,4 +46,24 @@ final class RingUntilAnsweredTests: XCTestCase {
         XCTAssertEqual(RingUntilAnswered.clamp(.nan), RingUntilAnswered.defaultInterval)
         XCTAssertEqual(RingUntilAnswered.clamp(.infinity), RingUntilAnswered.defaultInterval)
     }
+
+    func testOffByDefault() {
+        XCTAssertFalse(AppState.ringUntilAnsweredDefault)
+    }
+
+    func testTheSettingSurvivesARelaunch() throws {
+        var s = Persistence.Snapshot(history: [], allowRules: [], recentProjects: [])
+        s.ringUntilAnswered = true
+        s.ringInterval = 10
+        let back = try XCTUnwrap(Persistence.decode(try XCTUnwrap(Persistence.encode(s))))
+        XCTAssertEqual(back.ringUntilAnswered, true)
+        XCTAssertEqual(back.ringInterval, 10)
+    }
+
+    func testAnOlderStateFileLeavesItOff() throws {
+        let s = Persistence.Snapshot(history: [], allowRules: [], recentProjects: [])
+        let back = try XCTUnwrap(Persistence.decode(try XCTUnwrap(Persistence.encode(s))))
+        XCTAssertNil(back.ringUntilAnswered)
+        XCTAssertNil(back.ringInterval)
+    }
 }

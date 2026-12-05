@@ -381,6 +381,11 @@ final class AppState: ObservableObject {
     // Sound preferences (persisted).
     @Published var alertSound: String = "Funk"
     @Published var perToolSounds: Bool = false
+    // Keep replaying a waiting card's alert until it is answered
+    // (RingUntilAnswered). Off unless the user turns it on in Settings > Sounds.
+    @Published var ringUntilAnswered: Bool = AppState.ringUntilAnsweredDefault
+    @Published var ringInterval: TimeInterval = RingUntilAnswered.defaultInterval
+    nonisolated static let ringUntilAnsweredDefault = false
     /// Which sound each tool category and each event plays. Read freely; change
     /// it only through updateSoundPrefs, so a preference cannot be set and then
     /// quietly not saved.
@@ -936,6 +941,8 @@ final class AppState: ObservableObject {
             self.stats = snapshot.stats ?? UsageStats()
             self.alertSound = snapshot.alertSound ?? "Funk"
             self.perToolSounds = snapshot.perToolSounds ?? false
+            self.ringUntilAnswered = snapshot.ringUntilAnswered ?? Self.ringUntilAnsweredDefault
+            self.ringInterval = RingUntilAnswered.clamp(snapshot.ringInterval)
             self.completionAuditEnabled = snapshot.completionAuditEnabled ?? false
             self.repeatApprovals = snapshot.repeatApprovals ?? [:]
             self.soundPrefs = SoundPreferences(perTool: snapshot.perToolSoundMap ?? [:],
