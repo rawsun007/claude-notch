@@ -80,6 +80,28 @@ def set_no_activate(hwnd: int, on: bool = True) -> None:
                              SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_FRAMECHANGED)
 
 
+def click_through_style(style: int, on: bool) -> int:
+    """The extended style with WS_EX_TRANSPARENT set or cleared. Only on a
+    layered window (Qt's translucent windows are): there it makes every
+    click fall through to the window below; WS_EX_LAYERED itself is never
+    touched, as adding it without alpha would make the window invisible."""
+    if not style & WS_EX_LAYERED:
+        return style
+    return style | WS_EX_TRANSPARENT if on else style & ~WS_EX_TRANSPARENT
+
+
+def set_click_through(hwnd: int, on: bool) -> bool:
+    """Let clicks pass through the window (the stepped-aside line over a
+    browser's tabs), or take them again. Returns whether it now is."""
+    if not ON_WINDOWS or not hwnd:
+        return False
+    style = _get_long(hwnd, GWL_EXSTYLE)
+    want = click_through_style(style, on)
+    if want != style:
+        _set_long(hwnd, GWL_EXSTYLE, want)
+    return bool(want & WS_EX_TRANSPARENT)
+
+
 def keep_topmost(hwnd: int) -> None:
     """Re-assert topmost without activating: another topmost window (a
     screenshot tool, Teams) can land above us."""
