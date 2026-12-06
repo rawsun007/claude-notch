@@ -1,5 +1,7 @@
 import unittest
+from unittest import mock
 
+from claudenotch import danger
 from claudenotch.danger import bash_danger, danger_reasons, nested_scripts, path_danger
 
 HOME = "/home/alice"
@@ -63,10 +65,18 @@ class PathDangerTests(unittest.TestCase):
 
 class DispatchTests(unittest.TestCase):
     def test_tools(self):
-        self.assertTrue(danger_reasons("Bash", {"command": "sudo ls"}))
-        self.assertTrue(danger_reasons("Write", {"file_path": "/etc/passwd"}))
-        self.assertTrue(danger_reasons("shell", {"command": ["bash", "-lc", "sudo reboot"]}))
-        self.assertEqual(danger_reasons("Read", {"file_path": "/etc/passwd"}), [])
+        # The POSIX rules, wherever the suite runs: on Windows, /etc/passwd is
+        # C:\etc\passwd and rightly goes to the Windows rules instead.
+        with mock.patch.object(danger, "_on_windows", return_value=False):
+            self.assertTrue(danger_reasons("Bash", {"command": "sudo ls"}))
+            self.assertTrue(danger_reasons("Write", {"file_path": "/etc/passwd"}))
+            self.assertTrue(danger_reasons("shell", {"command": ["bash", "-lc", "sudo reboot"]}))
+            self.assertEqual(danger_reasons("Read", {"file_path": "/etc/passwd"}), [])
+
+    def test_a_posix_system_path_is_not_one_on_windows(self):
+        with mock.patch.object(danger, "_on_windows", return_value=True):
+            self.assertEqual(danger_reasons("Write", {"file_path": "/etc/passwd"}), [])
+            self.assertTrue(danger_reasons("Write", {"file_path": "~/.ssh/authorized_keys"}))
 
 
 if __name__ == "__main__":
