@@ -26,6 +26,20 @@ class FullscreenTests(unittest.TestCase):
         self.assertFalse(winutil.window_under_notch(123))
 
 
+class ClickThroughTests(unittest.TestCase):
+    def test_sets_and_clears_transparent_on_a_layered_window(self):
+        base = winutil.WS_EX_LAYERED | winutil.WS_EX_TOOLWINDOW | winutil.WS_EX_NOACTIVATE
+        on = winutil.click_through_style(base, True)
+        self.assertEqual(on, base | winutil.WS_EX_TRANSPARENT)
+        self.assertEqual(winutil.click_through_style(on, False), base)
+
+    def test_never_touches_a_window_that_is_not_layered(self):
+        self.assertEqual(winutil.click_through_style(winutil.WS_EX_TOOLWINDOW, True), winutil.WS_EX_TOOLWINDOW)
+
+    def test_no_window_is_a_no_op(self):
+        self.assertFalse(winutil.set_click_through(0, True))
+
+
 class UnderNotchTests(unittest.TestCase):
     ZONE = (790, 0, 340, 44)
     MAXED = (0, 0, 1920, 1040)
