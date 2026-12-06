@@ -109,6 +109,14 @@ The notch never takes the keyboard from your terminal: a card appearing
 while you type does not eat keystrokes. It hides over fullscreen games,
 videos and presentations; a card that needs an answer still shows.
 
+It also steps aside for the window under it. With a browser maximized,
+the notch would sit on its tab strip, so it shrinks to a thin line that
+clicks pass straight through, and every tab can be picked. Passing over
+it or clicking a tab never opens it: to open it, rest the pointer
+against the top edge of the screen for a moment (or use the tray). When
+nothing is under it, it is the usual notch and opens on hover. Both are
+switches on the Notch page of Settings.
+
 ## Your status line
 
 To read those numbers, ClaudeNotch sets Claude Code's `statusLine` to a
@@ -130,7 +138,8 @@ app's: a sidebar with search, and these pages:
   Windows Hello or your Windows password first), and setup health for the
   hooks and the status line.
 - **Notch:** keep it open, open on hover, show it when idle, hide it over
-  fullscreen apps, and where it sits.
+  fullscreen apps, step aside for a window under it (push to open), and
+  where it sits.
 - **Session:** Auto-approve for 15 minutes to an hour, and snooze
   finished-turn and notification cards.
 - **Alerts:** finished-turn and notification cards, plan-limit warnings at
@@ -219,7 +228,7 @@ powershell -ExecutionPolicy Bypass -File windows\packaging\build.ps1   # exe + i
 | `settings_window.py` | Settings |
 | `autostart.py` | HKCU Run key, respecting Task Manager's switch |
 | `instance.py` | named mutex `Local\ClaudeNotch` |
-| `winutil.py` | ctypes: no-activate window, topmost, fullscreen, theme |
+| `winutil.py` | ctypes: no-activate window, topmost, fullscreen, theme, window under the notch, click-through |
 | `packaging/` | PyInstaller spec, Inno Setup script, build.ps1 |
 
 CI: `.github/workflows/windows.yml`. A `windows-v*` tag builds the
