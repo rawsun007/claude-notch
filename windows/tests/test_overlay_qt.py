@@ -488,12 +488,15 @@ class OverlayTests(unittest.TestCase):
 
     def test_reply_goes_to_the_project_when_its_terminal_is_gone(self):
         from unittest import mock
-        from claudenotch_win import terminal, view
+        from claudenotch_win import terminal, typer, view
         self.state.handle_event({"hook_event_name": "Stop", "session_id": "s9", "cwd": os.getcwd()})
         self.app.processEvents()
         self.overlay.render()
-        self.overlay.buttons["reply"].click()
-        self.app.processEvents()
+        # The terminal is gone: no window counts as one, not even the console
+        # this suite runs in, which would otherwise rightly get the reply.
+        with mock.patch.object(typer, "usable", return_value=False):
+            self.overlay.buttons["reply"].click()
+            self.app.processEvents()
         self.assertEqual(self.overlay._view, view.COMPOSE)
         self.assertEqual(self.overlay.compose["project"], os.getcwd())
         self.overlay._compose_view.edit.setPlainText("now add tests")
