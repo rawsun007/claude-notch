@@ -70,6 +70,33 @@ if __name__ == "__main__":
     unittest.main()
 
 
+class StepAsideSettingsTests(unittest.TestCase):
+    def test_step_aside_and_push_to_open_are_on_by_default_and_persist(self):
+        import tempfile
+        from unittest import mock
+        from claudenotch import settings
+        with tempfile.TemporaryDirectory() as d,                 mock.patch.object(settings, "path", lambda: os.path.join(d, "settings.json")):
+            s = settings.load()
+            self.assertTrue(s.step_aside)
+            self.assertTrue(s.push_to_open)
+            settings.Store().update(step_aside=False, push_to_open=False)
+            again = settings.load()
+            self.assertFalse(again.step_aside)
+            self.assertFalse(again.push_to_open)
+
+    def test_a_wrong_type_falls_back_to_on(self):
+        import json
+        import tempfile
+        from unittest import mock
+        from claudenotch import settings
+        with tempfile.TemporaryDirectory() as d,                 mock.patch.object(settings, "path", lambda: os.path.join(d, "settings.json")):
+            with open(os.path.join(d, "settings.json"), "w") as f:
+                json.dump({"step_aside": "no", "push_to_open": 0}, f)
+            s = settings.load()
+            self.assertTrue(s.step_aside)
+            self.assertTrue(s.push_to_open)
+
+
 class DestructiveSettingsTests(unittest.TestCase):
     def test_hello_on_and_skip_off_by_default_and_they_persist(self):
         import tempfile

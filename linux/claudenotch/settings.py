@@ -44,6 +44,13 @@ class Settings:
     # Hide the idle pill while a fullscreen game, video or presentation is in
     # front. A card that needs an answer still shows.
     hide_in_fullscreen: bool = True
+    # Windows edition: while a window sits under the notch (a maximized
+    # browser's tab strip), the idle pill shrinks to a thin line that clicks
+    # go straight through, so nothing under it is blocked.
+    step_aside: bool = True
+    # While stepped aside, the notch opens only when the pointer rests
+    # against the very top edge for a moment, not when it passes over.
+    push_to_open: bool = True
     # Windows edition: ask Windows Hello before a destructive command is
     # allowed, where this PC has it (the Mac's "Require Touch ID"; on there
     # by default whenever the hardware is). Without Hello it is press-and-hold.
