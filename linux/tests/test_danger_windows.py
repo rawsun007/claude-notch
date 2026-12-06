@@ -92,7 +92,9 @@ class NestedTests(unittest.TestCase):
         with mock.patch.object(danger, "_on_windows", return_value=True):
             self.assertIn("schedules a recurring command",
                           danger_reasons("Bash", {"command": "schtasks /create /tn x /tr y"}))
-        self.assertEqual(danger_reasons("Bash", {"command": "schtasks /create /tn x /tr y"}), [])
+        # Off Windows, a bare schtasks is not a Windows shell nested in Bash.
+        with mock.patch.object(danger, "_on_windows", return_value=False):
+            self.assertEqual(danger_reasons("Bash", {"command": "schtasks /create /tn x /tr y"}), [])
 
 
 class PathTests(unittest.TestCase):
