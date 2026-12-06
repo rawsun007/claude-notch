@@ -52,6 +52,7 @@ from .notchcards import AutoInfoCardView, IdleCardView, NoticeCardView, Permissi
 
 FRAME_MS = 8                 # the animation clock; frames land on the display's vsync
 BOTTOM_RIGHT_MARGIN = 12
+UNDER_POLL_MS = 300          # how often to look for a window under the notch
 
 
 class _Bridge(QObject):
@@ -156,6 +157,13 @@ class Overlay(QWidget):
         self._fullscreen_timer = QTimer(self, interval=2000)
         self._fullscreen_timer.timeout.connect(self._poll_fullscreen)
         self._fullscreen_timer.start()
+        # Stepping aside: whether another app's window (a maximized browser's
+        # tab strip) is under the notch, polled a few times a second.
+        self.window_under = False
+        self._push = geom.EdgePush()
+        self._under_timer = QTimer(self, interval=UNDER_POLL_MS)
+        self._under_timer.timeout.connect(self._poll_under)
+        self._under_timer.start()
 
         app = QGuiApplication.instance()
         app.primaryScreenChanged.connect(lambda *_: self._watch_screens())
@@ -223,8 +231,16 @@ class Overlay(QWidget):
             screen.geometryChanged.connect(lambda *_: self._place())
         self._place()
 
+    @property
+    def stepped_aside(self) -> bool:
+        """The idle pill shrunk to a thin line because a window is under it."""
+        return geom.steps_aside(bool(self._setting("step_aside", True)), self.top,
+                                self._view == view.PILL, self.window_under)
+
     def _target(self) -> tuple[float, float]:
         if self._content is None:
+            if self.stepped_aside:
+                return geom.sliver_size()
             w, h = geom.collapsed_size()
             a = self.pet.activity if self._pet_on() else "tucked"
             if a != "tucked":
@@ -318,9 +334,22 @@ class Overlay(QWidget):
         if stub is not None:
             self._paint_stub(p, stub)
         path = QPainterPath()
+        aside = self.stepped_aside
+        if self.top and aside and not self._sizer.running:
+            # The stepped-aside line: a thin black bar with a faint rim, so it
+            # shows on a dark tab strip as well as a light one.
+            path.addRoundedRect(r, r.height() / 2, r.height() / 2)
+            p.fillPath(path, QColor(0, 0, 0, 230))
+            p.setPen(QPen(ms.rgba(ms.WHITE, 0.28), 0.75))
+            p.drawPath(path)
+            p.end()
+            return
         if self.top:
-            for cmd in geom.notch_path(r.x(), r.y(), r.width(), r.height(),
-                                       geom.top_radius(self.collapsed), geom.bottom_radius(self.collapsed)):
+            # Radii never exceed half the height, so the shape stays whole
+            # while the pill shrinks into the line or grows back out of it.
+            top_r = min(geom.top_radius(self.collapsed), r.height() / 2)
+            bottom_r = min(geom.bottom_radius(self.collapsed), r.height() / 2)
+            for cmd in geom.notch_path(r.x(), r.y(), r.width(), r.height(), top_r, bottom_r):
                 if cmd[0] == "move":
                     path.moveTo(cmd[1], cmd[2])
                 elif cmd[0] == "line":
@@ -1236,6 +1265,17 @@ class Overlay(QWidget):
         fg = winutil.foreground_window()
         if fg and fg != self._hwnd():
             self._last_foreign = fg
+
+    def _poll_under(self) -> None:
+        """Step aside when another app's window comes under the notch, and
+        back out when it goes."""
+        if not self.isVisible() or not self.top or QGuiApplication.platformName() != "windows":
+            return
+        under = bool(self._setting("step_aside", True)) and winutil.window_under_notch(self._hwnd())
+        if under != self.window_under:
+            self.window_under = under
+            self._push.reset()
+            self._retarget()
 
     def _poll_fullscreen(self) -> None:
         full = winutil.fullscreen_in_front()

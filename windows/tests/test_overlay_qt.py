@@ -49,6 +49,27 @@ class OverlayTests(unittest.TestCase):
         self.assertTrue(self.overlay.isVisible())
         self.assertEqual(self.overlay._sizer.size, (200, 28))
 
+    def step_aside(self, under=True):
+        self.overlay.window_under = under
+        self.overlay._retarget(animate=False)
+        self.app.processEvents()
+
+    def test_the_pill_shrinks_to_a_line_over_a_window(self):
+        self.step_aside()
+        self.assertTrue(self.overlay.stepped_aside)
+        self.assertEqual(self.overlay._sizer.size, (120, 4))
+        self.overlay.grab()                         # the line paints
+        self.step_aside(False)
+        self.assertFalse(self.overlay.stepped_aside)
+        self.assertEqual(self.overlay._sizer.size, (200, 28))
+
+    def test_a_card_that_needs_an_answer_never_steps_aside(self):
+        self.step_aside()
+        self.perm()
+        self.assertEqual(self.overlay._view, "perm")
+        self.assertFalse(self.overlay.stepped_aside)
+        self.assertGreater(self.overlay._sizer.target[1], 100)
+
     def test_allow_answers_the_hook(self):
         card, got = self.perm()
         self.assertEqual(self.overlay._view, "perm")
