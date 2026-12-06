@@ -183,3 +183,73 @@ def test_the_notch_follows_the_pointer_to_another_screens_top():
     assert g.screen_to_follow(screens, 0, 1920 + 1280, 400, busy=False) == 0     # mid-screen: stays
     assert g.screen_to_follow(screens, 0, *top_of_external, busy=True) == 0      # a card is up: stays
     assert g.screen_to_follow(screens, 1, 960, 10, busy=False) == 0
+
+
+# --- stepping aside -----------------------------------------------------------------
+
+def test_the_sliver_is_a_thin_line():
+    w, h = g.sliver_size()
+    assert h <= 4 and w < g.COLLAPSED_W
+
+
+def test_push_zone_is_the_top_rows_of_the_trigger_zone():
+    x, y, w, h = g.push_zone((0, 0, 1920, 1040))
+    assert (x, y, w, h) == (790.0, 0.0, 340.0, 2.0)
+    assert g.contains(g.push_zone((0, 0, 1920, 1040)), 960, 0)
+    assert not g.contains(g.push_zone((0, 0, 1920, 1040)), 960, 5)     # a tab's middle row
+
+
+def test_edge_push_needs_a_rest_not_a_pass():
+    p = g.EdgePush(0.4)
+    assert not p.update(True, False, 10.0)
+    assert not p.update(True, False, 10.3)
+    assert p.update(True, False, 10.41)
+    assert not p.update(False, False, 10.5)       # left the edge: starts over
+    assert not p.update(True, False, 10.6)
+    assert not p.update(True, False, 10.9)
+
+
+def test_edge_push_ignores_a_held_button():
+    p = g.EdgePush(0.4)
+    assert not p.update(True, True, 0.0)
+    assert not p.update(True, True, 1.0)          # dragging a tab along the top
+    assert not p.update(True, False, 1.1)
+    assert p.update(True, False, 1.6)
+    p.reset()
+    assert not p.update(True, False, 1.7)
+
+
+def test_under_zone_scales_to_physical_pixels():
+    assert g.under_zone_px((0, 0, 1920, 1080), 1.0) == (790.0, 0.0, 340.0, 44.0)
+    x, y, w, h = g.under_zone_px((1920, 0, 2880, 1800), 1.5)
+    assert (w, h) == (510.0, 66.0)
+    assert x == 1920 + 1440 - 255 and y == 0
+
+
+def test_overlaps():
+    zone = (790, 0, 340, 44)
+    assert g.overlaps((-8, -8, 1936, 1056), zone)          # a maximized window
+    assert g.overlaps((900, 30, 400, 400), zone)           # a window dragged up near the top
+    assert not g.overlaps((0, 44, 1920, 900), zone)        # starts right below: touching only
+    assert not g.overlaps((0, 0, 700, 900), zone)          # off to the left
+
+
+def test_steps_aside_only_for_the_idle_pill_at_the_top():
+    assert g.steps_aside(True, True, True, True)
+    assert not g.steps_aside(False, True, True, True)      # switched off
+    assert not g.steps_aside(True, False, True, True)      # bottom-right
+    assert not g.steps_aside(True, True, False, True)      # a card is up
+    assert not g.steps_aside(True, True, True, False)      # nothing under it
+
+
+def test_click_through_except_while_catching_a_drag():
+    assert g.click_through(True, False)
+    assert not g.click_through(True, True)
+    assert not g.click_through(False, False)
+
+
+def test_opens_from_zone():
+    assert g.opens_from_zone(False, True, True, False)       # not stepped aside: Mac hover
+    assert not g.opens_from_zone(True, True, True, False)    # stepped aside: passing over is not enough
+    assert g.opens_from_zone(True, True, False, True)        # a rest against the edge
+    assert g.opens_from_zone(True, False, True, False)       # push-to-open off: hover as before

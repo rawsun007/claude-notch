@@ -9,6 +9,7 @@ app, with the same constants, so the two editions cannot drift by eye.
     NotchView                   top_radius(), bottom_radius(), elide()
     ContextCostBar              fmt_k(), context_tint()
     IdlePill.shimmerGradient    shimmer_stops()
+    (Windows only)              sliver_size(), EdgePush, steps_aside(), under_zone_px()
 
 Units are Mac points, which are Windows DIPs (Qt logical pixels): 12 pt on
 a Mac at 1x and 12 px in Qt at 100 % are the same size, and Qt scales both
@@ -211,6 +212,96 @@ def should_hover(is_hovering: bool, button_down: bool, suppressed: bool,
         return in_keep_region
     if button_down:
         return False
+    return in_trigger_zone
+
+
+
+# --- stepping aside (Windows only, no Mac counterpart) ----------------------------
+
+#: The line the idle pill shrinks to while a window sits under it (a
+#: maximized browser's tab strip), so the tabs behind it can be clicked.
+SLIVER_W = 120
+SLIVER_H = 4
+#: How close to the top edge (px) and how long (s) the pointer must rest to
+#: open the notch while it is stepped aside. A click on a tab is far
+#: quicker, so passing over or clicking never opens it.
+PUSH_EDGE = 2
+PUSH_DWELL_S = 0.4
+#: The hover poll while stepped aside, so the rest is timed finely.
+PUSH_POLL_MS = 50
+#: The zone under the top edge (DIPs) that a window must overlap to count
+#: as under the notch: the trigger zone.
+UNDER_W, UNDER_H = 340.0, 44.0
+
+
+def sliver_size() -> tuple[float, float]:
+    return (float(SLIVER_W), float(SLIVER_H))
+
+
+def push_zone(screen: tuple[int, int, int, int]) -> tuple[float, float, float, float]:
+    """The top PUSH_EDGE rows of the trigger zone: where the pointer rests
+    to open a stepped-aside notch. The pointer stops at the screen's top
+    edge, so pushing up lands here."""
+    x, y, w, _ = trigger_zone(screen)
+    return (x, y, w, float(PUSH_EDGE))
+
+
+class EdgePush:
+    """Times a rest against the top edge. update() says whether the pointer
+    has stayed in the push zone for `dwell` seconds without a button held
+    (a held button is a tab being dragged, never a request to open)."""
+
+    def __init__(self, dwell: float = PUSH_DWELL_S):
+        self.dwell = dwell
+        self.since: float | None = None
+
+    def update(self, at_edge: bool, button_down: bool, now: float) -> bool:
+        if not at_edge or button_down:
+            self.since = None
+            return False
+        if self.since is None:
+            self.since = now
+        return now - self.since >= self.dwell
+
+    def reset(self) -> None:
+        self.since = None
+
+
+def under_zone_px(monitor: tuple[int, int, int, int], scale: float) -> tuple[float, float, float, float]:
+    """The trigger zone in physical pixels on a monitor whose rect is in
+    physical pixels and whose scale is DPI / 96: what Win32 window rects
+    are compared with."""
+    mx, my, mw, _ = monitor
+    w, h = UNDER_W * scale, UNDER_H * scale
+    return (mx + mw / 2 - w / 2, float(my), w, h)
+
+
+def overlaps(a, b) -> bool:
+    """Two (x, y, w, h) rects share some area (touching edges do not)."""
+    ax, ay, aw, ah = a
+    bx, by, bw, bh = b
+    return ax < bx + bw and bx < ax + aw and ay < by + bh and by < ay + ah
+
+
+def steps_aside(enabled: bool, top: bool, is_pill: bool, window_under: bool) -> bool:
+    """Shrink to the line: only the idle pill at the top, only with the
+    setting on, only while a window is under it. A card that needs an
+    answer, or the open hover card, never steps aside."""
+    return enabled and top and is_pill and window_under
+
+
+def click_through(stepped_aside: bool, catching_drag: bool) -> bool:
+    """Clicks pass through the line to the tab under it, except while a
+    drag is being caught for NotchDrop."""
+    return stepped_aside and not catching_drag
+
+
+def opens_from_zone(stepped_aside: bool, push_to_open: bool, in_trigger_zone: bool, pushed: bool) -> bool:
+    """What counts as reaching for the closed notch: the trigger zone as on
+    the Mac, or, stepped aside with push-to-open on, only a rest against
+    the top edge."""
+    if stepped_aside and push_to_open:
+        return pushed
     return in_trigger_zone
 
 
