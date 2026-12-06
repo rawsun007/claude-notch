@@ -217,8 +217,11 @@ sensitive paths; **fsutil.py**: rename retried while antivirus holds a file;
 instance via **instance.py**, take-over, quit answers open cards "ask"),
 **overlay.py** (the Mac's notch and its cards: NotchView + MouseTracker
 ported; WS_EX_NOACTIVATE via **winutil.py** so it never takes the
-keyboard) built from **notchgeom.py** (pure, tested: NotchShape path,
-CardSizeAnimator curves, hover zones, card sizes), **cardmodel.py** (pure,
+keyboard; over another app's window, e.g. a maximized browser's tabs,
+the idle pill steps aside to a click-through line and opens only from a
+rest on the top edge: `winutil.window_under_notch`, `set_click_through`)
+built from **notchgeom.py** (pure, tested: NotchShape path,
+CardSizeAnimator curves, hover zones, card sizes, EdgePush), **cardmodel.py** (pure,
 tested: humanTitle / humanDetail / ToolPreviewParser.preview wording),
 **macstyle.py** (Mac colours, Segoe UI Variable / Cascadia Mono),
 **notchwidgets.py** and **notchcards.py** (QPainter ports of the SwiftUI
