@@ -158,3 +158,28 @@ the rest use Segoe Fluent Icons. No Apple fonts or symbols are shipped.
 Not matched on purpose: the Mac's notch hides behind a hardware cutout
 or the menu bar; Windows has neither, so the closed notch is the Mac's
 "no notch" 200 x 28 shape, always visible at the top centre.
+
+## D-step-aside. The notch over a maximized browser
+
+The Mac's closed notch lives in the hardware cutout or the menu bar, where
+no app draws. On Windows the top centre belongs to apps: a maximized
+browser puts its tab strip there, and the 200 x 28 pill hid the middle
+tabs, while the 340 x 44 trigger zone opened the card over them when the
+pointer went for a tab.
+
+| Option | |
+|---|---|
+| Move the notch (bottom-right, a side offset) | Already a setting; moves the problem rather than fixing it at the top. |
+| Reserve the strip as an AppBar | Tabs are never covered, but every maximized window loses 28 px, always. |
+| Click-through pill only | Simplest, but the tab behind the black pill still cannot be seen. |
+| **Step aside + push to open** | Chosen. |
+
+**Decision:** while another app's window overlaps the top centre, the idle
+pill shrinks to a 120 x 4 line that is click-through (WS_EX_TRANSPARENT on
+Qt's layered window), and it opens only from a 0.4 s rest against the top
+edge with no button held. A pass, a click or a tab drag never opens it.
+Cards that need an answer still come out in full. The window under the
+notch is found by walking the z-order, not just the foreground window,
+so a browser behind a terminal on another monitor counts. Both parts are
+settings (`step_aside`, `push_to_open`), on by default.
+
