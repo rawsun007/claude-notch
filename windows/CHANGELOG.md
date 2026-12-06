@@ -4,6 +4,21 @@ Windows releases are tagged `windows-v<version>` on the
 [releases page](https://github.com/rawsun007/claude-notch/releases). The
 version line is shared with the Linux edition; the Mac app has its own.
 
+## 0.45.7: the notch stays off your browser tabs
+
+### Fixed
+
+- **Tabs under the notch can be clicked.** With a browser maximized, the
+  notch sat on the tab strip and hid the middle tabs, and reaching for
+  one opened the card over them. While a window is under it, the notch
+  now shrinks to a thin line that clicks pass straight through.
+- **Passing over the notch no longer opens it over a window.** Rest the
+  pointer against the top edge of the screen for a moment to open it.
+  Clicking or dragging a tab never does. Over the desktop it opens on
+  hover as before.
+
+Both are switches on the Notch page of Settings, on by default.
+
 ## 0.45.6: every auto-approved command shows
 
 ### Fixed
