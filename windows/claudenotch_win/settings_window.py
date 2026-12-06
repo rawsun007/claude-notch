@@ -56,6 +56,8 @@ SEARCH = [
     kit.SearchItem("Show sessions on hover", "hover open list", "notch"),
     kit.SearchItem("Show the notch when idle", "hide idle pill", "notch"),
     kit.SearchItem("Hide over fullscreen apps", "game video presentation", "notch"),
+    kit.SearchItem("Step aside for windows under the notch", "browser tabs maximized chrome click through", "notch"),
+    kit.SearchItem("Push to open over windows", "top edge rest hover tabs", "notch"),
     kit.SearchItem("Pet Mode", "mascot creature animation boop", "pet"),
     kit.SearchItem("Ask before switching to a pricier model", "model switch opus sonnet gate upgrade cost", "rules"),
     kit.SearchItem("When a session's model drops a tier", "model downgrade fallback opus sonnet drift", "alerts"),
@@ -474,6 +476,12 @@ class SettingsWindow(QWidget):
                          "Off: only cards that need an answer appear. The tray icon stays either way.")
         self._toggle_row(card, "hide_in_fullscreen", "Hide over fullscreen apps",
                          "Games, videos and presentations. A card that needs an answer still shows.")
+        self._toggle_row(card, "step_aside", "Step aside for windows under the notch",
+                         "With a browser maximized, the notch shrinks to a thin line that clicks pass "
+                         "through, so every tab under it can be picked.")
+        self._toggle_row(card, "push_to_open", "Push to open over windows",
+                         "While stepped aside, rest the pointer against the top edge for a moment to open "
+                         "the notch. Passing over it or clicking a tab never does.")
         v.addWidget(card)
         place = kit.Card(self.t)
         self.position = QComboBox()
@@ -1309,6 +1317,7 @@ class SettingsWindow(QWidget):
             start = v.start_at_login
         values = {"start_at_login": start}
         for key in ("greeting", "hover_sessions", "toasts", "show_pill", "hide_in_fullscreen",
+                    "step_aside", "push_to_open",
                     "desktop_notifications", "notify_dangerous_only", "keep_open", "hide_from_capture",
                     "require_hello", "skip_destructive_confirm", "auto_approve", "limit_warnings",
                     "enforce_budget", "sound_muted", "per_tool_sounds", "pet_enabled",

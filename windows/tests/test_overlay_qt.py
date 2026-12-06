@@ -720,3 +720,27 @@ class OverlayTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+@unittest.skipUnless(HAVE_QT, "needs PySide6")
+class StepAsideSettingsTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.app = QApplication.instance() or QApplication([])
+
+    def test_the_notch_page_has_both_switches_and_they_save(self):
+        from claudenotch.settings import Store
+        from claudenotch_win import settings_window
+        store = Store(persist=False)
+        w = settings_window.SettingsWindow(AppState(persist=False), store, None, None)
+        try:
+            w.refresh()
+            for key in ("step_aside", "push_to_open"):
+                self.assertTrue(w.switches[key].isChecked(), key)
+                w.switches[key].click()
+                self.app.processEvents()
+                self.assertFalse(getattr(store.value, key), key)
+        finally:
+            w.close()
+            w.deleteLater()
+            self.app.processEvents()
