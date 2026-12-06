@@ -22,6 +22,7 @@ Order within each section is roughly by how often a user meets it.
 | No window shadow | NotchWindowController (`hasShadow = false`) | done | |
 | Hover opens the card (trigger zone 340 x 44, keep region +140 x +90, 0.2 s poll) | MouseTracker | done | |
 | Click-through outside the black shape | PassThroughHostingView | done | Layered window, per-pixel alpha; verified with WindowFromPoint. |
+| Step aside for a window under the notch (Windows only) | (none: the Mac's notch sits in the hardware cutout or the menu bar, where no window goes) | done | A maximized browser's tabs ran under the pill. While another app's window overlaps the top centre (z-order walk, DWM frame, DPI-scaled), the idle pill shrinks to a 120 x 4 click-through line (WS_EX_TRANSPARENT); it opens only after a 0.4 s rest against the top edge with no button held. Cards that need an answer never step aside. Settings > Notch, both on by default. Verified on this PC: window 136 x 13, WindowFromPoint at the top centre returns the window under it. |
 | Never steals keyboard focus | NotchPanel (non-activating) | done | WS_EX_NOACTIVATE; foreground unchanged until the user clicks. |
 | Enter / Esc answer the card without focus | KeyboardMonitor (CGEventTap) | partial | Windows needs one click on the card first; a global hook that reads Enter while the terminal has focus would also eat the terminal's Enter. |
 | Hide from screen capture setting | NotchWindowController (`sharingType`) | done | `SetWindowDisplayAffinity(WDA_EXCLUDEFROMCAPTURE)`, on by default, Settings > Privacy. |
