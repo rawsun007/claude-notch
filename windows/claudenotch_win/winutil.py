@@ -13,6 +13,8 @@ GWL_EXSTYLE = -20
 WS_EX_TOPMOST = 0x00000008
 WS_EX_TOOLWINDOW = 0x00000080
 WS_EX_NOACTIVATE = 0x08000000
+WS_EX_TRANSPARENT = 0x00000020
+WS_EX_LAYERED = 0x00080000
 
 SWP_NOSIZE, SWP_NOMOVE, SWP_NOACTIVATE, SWP_FRAMECHANGED = 0x0001, 0x0002, 0x0010, 0x0020
 HWND_TOPMOST = -1
@@ -47,6 +49,19 @@ if ON_WINDOWS:
                                      ctypes.c_int, ctypes.c_int, ctypes.c_uint]
     _user32.GetForegroundWindow.restype = wintypes.HWND
     _user32.SetForegroundWindow.argtypes = [wintypes.HWND]
+    _user32.GetTopWindow.restype = wintypes.HWND
+    _user32.GetTopWindow.argtypes = [wintypes.HWND]
+    _user32.GetWindow.restype = wintypes.HWND
+    _user32.GetWindow.argtypes = [wintypes.HWND, ctypes.c_uint]
+    _user32.IsWindowVisible.argtypes = [wintypes.HWND]
+    _user32.IsIconic.argtypes = [wintypes.HWND]
+    _user32.GetWindowThreadProcessId.argtypes = [wintypes.HWND, ctypes.POINTER(wintypes.DWORD)]
+    _user32.GetClassNameW.argtypes = [wintypes.HWND, wintypes.LPWSTR, ctypes.c_int]
+    _user32.GetWindowRect.argtypes = [wintypes.HWND, ctypes.POINTER(wintypes.RECT)]
+    _user32.MonitorFromWindow.restype = wintypes.HANDLE
+    _user32.MonitorFromWindow.argtypes = [wintypes.HWND, wintypes.DWORD]
+    _user32.GetMonitorInfoW.argtypes = [wintypes.HANDLE, ctypes.c_void_p]
+    _user32.GetDpiForWindow.argtypes = [wintypes.HWND]
 
 
 def set_no_activate(hwnd: int, on: bool = True) -> None:
@@ -99,6 +114,115 @@ def fullscreen_in_front() -> bool:
     """A game, a fullscreen video or a presentation is in front: hide the idle
     pill (WINDOWS.md, Fullscreen). Cards that need an answer still show."""
     return notification_state() in FULLSCREEN_STATES
+
+
+# --- the window under the notch (stepping aside) ---------------------------------------
+
+#: The desktop and the taskbar: showing under the notch is not a window in
+#: the way, so the notch stays as it is.
+SHELL_CLASSES = frozenset({"Progman", "WorkerW", "Shell_TrayWnd", "Shell_SecondaryTrayWnd"})
+GW_HWNDNEXT = 2
+DWMWA_EXTENDED_FRAME_BOUNDS = 9
+DWMWA_CLOAKED = 14
+MONITOR_DEFAULTTONEAREST = 2
+
+
+def under_notch(windows, zone) -> bool:
+    """Whether a real window sits under the notch. `windows` are (class name,
+    extended style, (x, y, w, h)) in z-order, top first; the first one that
+    overlaps `zone` decides. Tool windows and click-through overlays are
+    looked past (they are not what the user is reaching for); the desktop
+    or the taskbar means nothing is in the way."""
+    from . import notchgeom as geom
+    for cls, ex, rect in windows:
+        if not geom.overlaps(rect, zone):
+            continue
+        if cls in SHELL_CLASSES:
+            return False
+        if ex & (WS_EX_TOOLWINDOW | WS_EX_TRANSPARENT):
+            continue
+        return True
+    return False
+
+
+def _rect_of(hwnd) -> tuple[int, int, int, int]:
+    """The visible frame (without the invisible resize border Windows 10
+    and 11 add), falling back to GetWindowRect."""
+    r = wintypes.RECT()
+    try:
+        if ctypes.windll.dwmapi.DwmGetWindowAttribute(wintypes.HWND(hwnd), DWMWA_EXTENDED_FRAME_BOUNDS,
+                                                      ctypes.byref(r), ctypes.sizeof(r)) != 0:
+            raise OSError
+    except (AttributeError, OSError):
+        _user32.GetWindowRect(hwnd, ctypes.byref(r))
+    return (r.left, r.top, r.right - r.left, r.bottom - r.top)
+
+
+def _cloaked(hwnd) -> bool:
+    """A hidden UWP window or one on another virtual desktop: visible to
+    IsWindowVisible, but not on screen."""
+    v = ctypes.c_int(0)
+    try:
+        ctypes.windll.dwmapi.DwmGetWindowAttribute(wintypes.HWND(hwnd), DWMWA_CLOAKED,
+                                                   ctypes.byref(v), ctypes.sizeof(v))
+    except (AttributeError, OSError):
+        return False
+    return v.value != 0
+
+
+def _z_order(own_pid: int, limit: int = 1000):
+    """Visible, unminimized, uncloaked top-level windows of other processes,
+    top of the z-order first, as under_notch() takes them."""
+    pid = wintypes.DWORD()
+    name = ctypes.create_unicode_buffer(64)
+    h = _user32.GetTopWindow(None)
+    for _ in range(limit):
+        if not h:
+            return
+        if _user32.IsWindowVisible(h) and not _user32.IsIconic(h):
+            _user32.GetWindowThreadProcessId(h, ctypes.byref(pid))
+            if pid.value != own_pid and not _cloaked(h):
+                _user32.GetClassNameW(h, name, 64)
+                yield name.value, int(_get_long(h, GWL_EXSTYLE)), _rect_of(h)
+        h = _user32.GetWindow(h, GW_HWNDNEXT)
+
+
+def _monitor_of(hwnd):
+    """The physical rect and scale (DPI / 96) of the monitor `hwnd` is on."""
+
+    class MONITORINFO(ctypes.Structure):
+        _fields_ = [("cbSize", wintypes.DWORD), ("rcMonitor", wintypes.RECT),
+                    ("rcWork", wintypes.RECT), ("dwFlags", wintypes.DWORD)]
+
+    mon = _user32.MonitorFromWindow(hwnd, MONITOR_DEFAULTTONEAREST)
+    info = MONITORINFO()
+    info.cbSize = ctypes.sizeof(info)
+    if not mon or not _user32.GetMonitorInfoW(mon, ctypes.byref(info)):
+        return None
+    try:
+        dpi = int(_user32.GetDpiForWindow(hwnd)) or 96
+    except (AttributeError, OSError):
+        dpi = 96
+    r = info.rcMonitor
+    return (r.left, r.top, r.right - r.left, r.bottom - r.top), dpi / 96.0
+
+
+def window_under_notch(own_hwnd: int) -> bool:
+    """A window of another app overlaps the top centre of the notch's
+    monitor (a maximized browser's tab strip), so the idle pill should step
+    aside. Not only the foreground window: a maximized browser behind a
+    terminal on another monitor counts too. False off Windows or on error."""
+    if not ON_WINDOWS or not own_hwnd:
+        return False
+    try:
+        import os
+        from . import notchgeom as geom
+        m = _monitor_of(own_hwnd)
+        if m is None:
+            return False
+        return under_notch(_z_order(os.getpid()), geom.under_zone_px(*m))
+    except (AttributeError, OSError, ValueError):
+        return False
 
 
 def system_uses_light_theme() -> bool:

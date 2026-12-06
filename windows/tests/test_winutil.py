@@ -23,6 +23,39 @@ class FullscreenTests(unittest.TestCase):
         self.assertEqual(winutil.foreground_window(), 0)
         self.assertFalse(winutil.fullscreen_in_front())
         self.assertFalse(winutil.system_uses_light_theme())
+        self.assertFalse(winutil.window_under_notch(123))
+
+
+class UnderNotchTests(unittest.TestCase):
+    ZONE = (790, 0, 340, 44)
+    MAXED = (0, 0, 1920, 1040)
+
+    def test_a_maximized_browser_is_under_the_notch(self):
+        self.assertTrue(winutil.under_notch([("Chrome_WidgetWin_1", 0, self.MAXED)], self.ZONE))
+
+    def test_the_desktop_and_taskbar_are_not(self):
+        for cls in ("Progman", "WorkerW", "Shell_TrayWnd"):
+            self.assertFalse(winutil.under_notch([(cls, 0, self.MAXED)], self.ZONE), cls)
+        self.assertFalse(winutil.under_notch([], self.ZONE))
+
+    def test_the_top_overlapping_window_decides(self):
+        wins = [("Small", 0, (0, 300, 400, 300)),            # not over the notch
+                ("Chrome_WidgetWin_1", 0, self.MAXED),
+                ("Progman", 0, self.MAXED)]
+        self.assertTrue(winutil.under_notch(wins, self.ZONE))
+        self.assertFalse(winutil.under_notch([("Progman", 0, self.MAXED), ("Chrome_WidgetWin_1", 0, self.MAXED)],
+                                             self.ZONE))
+
+    def test_tool_windows_and_click_through_overlays_are_looked_past(self):
+        wins = [("Overlay", winutil.WS_EX_TOOLWINDOW, self.MAXED),
+                ("Ghost", winutil.WS_EX_TRANSPARENT | winutil.WS_EX_LAYERED, self.MAXED),
+                ("Progman", 0, self.MAXED)]
+        self.assertFalse(winutil.under_notch(wins, self.ZONE))
+        wins[2] = ("Chrome_WidgetWin_1", 0, self.MAXED)
+        self.assertTrue(winutil.under_notch(wins, self.ZONE))
+
+    def test_no_window_handle_means_nothing_under(self):
+        self.assertFalse(winutil.window_under_notch(0))
 
 
 if __name__ == "__main__":
