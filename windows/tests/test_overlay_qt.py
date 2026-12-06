@@ -63,6 +63,41 @@ class OverlayTests(unittest.TestCase):
         self.assertFalse(self.overlay.stepped_aside)
         self.assertEqual(self.overlay._sizer.size, (200, 28))
 
+    def poll_at(self, x, y, now):
+        from unittest import mock
+        from PySide6.QtCore import QPoint
+        o = self.overlay
+        with mock.patch("claudenotch_win.overlay.QCursor.pos", return_value=QPoint(x, y)), \
+                mock.patch("claudenotch_win.overlay.time.monotonic", return_value=now), \
+                mock.patch.object(type(o), "_screen_rect", lambda _s: (0, 0, 1920, 1040)):
+            o._poll_hover()
+        self.app.processEvents()
+
+    def test_stepped_aside_passing_over_does_not_open_but_a_rest_at_the_edge_does(self):
+        o = self.overlay
+        self.step_aside()
+        self.poll_at(960, 12, 100.0)                # over a tab, in the old trigger zone
+        self.poll_at(960, 12, 101.0)
+        self.assertFalse(o.hovering)
+        self.poll_at(960, 0, 102.0)                 # against the top edge...
+        self.assertFalse(o.hovering)
+        self.poll_at(960, 0, 102.5)                 # ...for 0.4 s
+        self.assertTrue(o.hovering)
+        self.assertFalse(o.stepped_aside)           # the card is out, not the line
+
+    def test_push_to_open_off_hovers_as_before(self):
+        from claudenotch.settings import Store
+        store = Store(persist=False)
+        store.update(push_to_open=False)
+        self.overlay.store = store
+        self.step_aside()
+        self.poll_at(960, 12, 100.0)
+        self.assertTrue(self.overlay.hovering)
+
+    def test_not_stepped_aside_hover_opens_at_once(self):
+        self.poll_at(960, 12, 100.0)
+        self.assertTrue(self.overlay.hovering)
+
     def test_a_card_that_needs_an_answer_never_steps_aside(self):
         self.step_aside()
         self.perm()

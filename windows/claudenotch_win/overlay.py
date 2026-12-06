@@ -1225,14 +1225,26 @@ class Overlay(QWidget):
             if not catch and self.drop_target and not held:
                 self._set_drop(False)
         tw, th = (self._card_w, max(self._formula_h, self._target()[1])) if self._content else (380, 88)
+        # Stepped aside, passing over the line or clicking a tab under it
+        # never opens the notch: only resting against the top edge does.
+        aside = self.stepped_aside
+        pushed = (not self.hovering and aside
+                  and self._push.update(geom.contains(geom.push_zone(screen), pos.x(), pos.y()), held,
+                                        time.monotonic()))
         inside = geom.should_hover(
             is_hovering=self.hovering,
-            button_down=bool(QGuiApplication.mouseButtons() & Qt.LeftButton),
+            button_down=held,
             suppressed=False,
             in_keep_region=geom.contains(geom.keep_region(screen, tw, th), pos.x(), pos.y()),
-            in_trigger_zone=geom.contains(geom.trigger_zone(screen), pos.x(), pos.y()),
+            in_trigger_zone=geom.opens_from_zone(aside, bool(self._setting("push_to_open", True)),
+                                                 zone, pushed),
         )
+        # Time the rest finely while stepped aside; the Mac's 0.2 s otherwise.
+        interval = geom.PUSH_POLL_MS if aside else geom.HOVER_POLL_MS
+        if self._hover_timer.interval() != interval:
+            self._hover_timer.setInterval(interval)
         if inside != self.hovering:
+            self._push.reset()
             self.hovering = inside
             self.render()
 
