@@ -160,6 +160,7 @@ class Overlay(QWidget):
         # Stepping aside: whether another app's window (a maximized browser's
         # tab strip) is under the notch, polled a few times a second.
         self.window_under = False
+        self.click_through = False
         self._push = geom.EdgePush()
         self._under_timer = QTimer(self, interval=UNDER_POLL_MS)
         self._under_timer.timeout.connect(self._poll_under)
@@ -484,6 +485,7 @@ class Overlay(QWidget):
         self._update_visibility()
         if self.isVisible() and self._setting("hide_from_capture", True) != self._capture_hidden:
             self._apply_native_style()
+        self._apply_click_through()
 
     @property
     def snoozed(self) -> bool:
@@ -735,7 +737,15 @@ class Overlay(QWidget):
     def _hwnd(self) -> int:
         return int(self.winId())
 
+    def _apply_click_through(self) -> None:
+        """The stepped-aside line takes no clicks: they land on the tab under
+        it. Taken back for a card, or while a drag is being caught."""
+        if self.isVisible():
+            self.click_through = winutil.set_click_through(
+                self._hwnd(), geom.click_through(self.stepped_aside, self._drag_catch))
+
     def _apply_native_style(self) -> None:
+        self._apply_click_through()
         winutil.set_no_activate(self._hwnd(), not self._keyboard)
         self._capture_hidden = self._setting("hide_from_capture", True)
         winutil.exclude_from_capture(self._hwnd(), self._capture_hidden)
@@ -1210,6 +1220,7 @@ class Overlay(QWidget):
             self._was_outside = not zone
         if catch != self._drag_catch:
             self._drag_catch = catch
+            self._apply_click_through()
             self.update()
             if not catch and self.drop_target and not held:
                 self._set_drop(False)
@@ -1276,6 +1287,7 @@ class Overlay(QWidget):
             self.window_under = under
             self._push.reset()
             self._retarget()
+            self._apply_click_through()
 
     def _poll_fullscreen(self) -> None:
         full = winutil.fullscreen_in_front()
