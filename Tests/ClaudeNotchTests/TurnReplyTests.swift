@@ -35,4 +35,9 @@ final class TurnReplyTests: XCTestCase {
         XCTAssertEqual(TurnReply.lastText(inLines: lines([prompt1, "not json", plain])), "plain reply")
         XCTAssertNil(TurnReply.lastText(inLines: []))
     }
+
+    func testAnInterruptedTurnKeepsItsPartialReply() {
+        let stop = #"{"type":"user","message":{"role":"user","content":[{"type":"text","text":"[Request interrupted by user]"}]}}"#
+        XCTAssertEqual(TurnReply.lastText(inLines: lines([prompt1, reply1, prompt2, reply2, stop])), "second answer")
+    }
 }
