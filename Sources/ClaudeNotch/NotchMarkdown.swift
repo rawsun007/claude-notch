@@ -238,6 +238,19 @@ func waitElapsed(_ since: Date) -> String {
 ///
 /// nil status means no settings file mentions sandboxing at all. That is not
 /// "off" — it is "unknown" — and unknown gets no badge either way.
+/// "This tool belongs to Claude Desktop's own MCP server." Those servers can
+/// run commands or control the computer, which the bare tool name
+/// (`mcp__computer__click`) does not say. nil for every other MCP tool: the
+/// badge exists to mark the unusual case, and a label on all of them would be
+/// a label on none.
+func mcpBuiltInBadge(_ server: McpServerInfo?) -> (label: String, color: Color, help: String)? {
+    guard let server, server.builtIn else { return nil }
+    return (L("BUILT-IN MCP", comment: "Small badge on a permission card: the tool comes from Claude Desktop's own MCP server"),
+            .orange,
+            String(format: L("%@ is one of Claude Desktop's own MCP servers. Some of them run commands or control this computer.",
+                             comment: "Tooltip for the built-in MCP badge. %@ is the server name"), server.name))
+}
+
 func sandboxBadge(_ status: SandboxReader.Status?) -> (label: String, color: Color, help: String)? {
     let kind = SandboxReader.badge(status)
     guard kind != .none, let status else { return nil }

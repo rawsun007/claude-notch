@@ -81,6 +81,9 @@
 /* Error when a settings file cannot be parsed. %@ is the path */
 "%@ is not valid JSON, so ClaudeNotch left it alone." = "%@ is not valid JSON, so ClaudeNotch left it alone.";
 
+/* Tooltip for the built-in MCP badge. %@ is the server name */
+"%@ is one of Claude Desktop's own MCP servers. Some of them run commands or control this computer." = "%@ is one of Claude Desktop's own MCP servers. Some of them run commands or control this computer.";
+
 /* Card title when a named teammate agent has gone idle. %@ is the teammate's name */
 "%@ is waiting on you" = "%@ is waiting on you";
 
@@ -431,6 +434,9 @@
 
 /* Heading: auto mode blocked this action without asking */
 "Auto-denied" = "Auto-denied";
+
+/* Small badge on a permission card: the tool comes from Claude Desktop's own MCP server */
+"BUILT-IN MCP" = "BUILT-IN MCP";
 
 /* Badge: the permission prompts are turned off */
 "BYPASS" = "BYPASS";
