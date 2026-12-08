@@ -43,3 +43,33 @@ final class HookHostSandboxTests: XCTestCase {
         XCTAssertEqual(s.allowedHosts, ["127.0.0.1", "a.com"])
     }
 }
+
+final class SandboxHookFixTests: XCTestCase {
+    private func domains(_ data: Data) throws -> [String] {
+        let root = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any])
+        let sb = try XCTUnwrap(root["sandbox"] as? [String: Any])
+        let net = try XCTUnwrap(sb["network"] as? [String: Any])
+        return try XCTUnwrap(net["allowedDomains"] as? [String])
+    }
+
+    func testAddsTheHostAndKeepsEverythingElse() throws {
+        let src = Data(#"{"theme":"dark","sandbox":{"enabled":true,"network":{"allowedDomains":["a.com"],"strictAllowlist":true}}}"#.utf8)
+        let out = try SandboxHookFix.allowingHook(in: src)
+        XCTAssertEqual(try domains(out), ["a.com", "127.0.0.1"])
+        let root = try XCTUnwrap(JSONSerialization.jsonObject(with: out) as? [String: Any])
+        XCTAssertEqual(root["theme"] as? String, "dark")
+        let net = ((root["sandbox"] as? [String: Any])?["network"]) as? [String: Any]
+        XCTAssertEqual(net?["strictAllowlist"] as? Bool, true)
+    }
+
+    func testIsIdempotent() throws {
+        let once = try SandboxHookFix.allowingHook(in: Data(#"{}"#.utf8))
+        let twice = try SandboxHookFix.allowingHook(in: once)
+        XCTAssertEqual(try domains(twice), ["127.0.0.1"])
+    }
+
+    func testMissingFileIsCreatedAndBadJSONIsRefused() throws {
+        XCTAssertEqual(try domains(SandboxHookFix.allowingHook(in: nil)), ["127.0.0.1"])
+        XCTAssertThrowsError(try SandboxHookFix.allowingHook(in: Data("nope".utf8)))
+    }
+}
