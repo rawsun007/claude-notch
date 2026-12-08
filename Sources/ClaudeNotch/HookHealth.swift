@@ -68,6 +68,14 @@ enum HookHealth {
         }
     }
 
+    /// Why the sandbox row is showing. The version is named because it is the
+    /// release that started enforcing this, so someone on an older CLI knows
+    /// the warning is about an upgrade they have not hit yet.
+    nonisolated static var sandboxSummary: String {
+        L("Your sandbox and a proxy are both on, and 127.0.0.1 is not in the sandbox's allowed domains. From Claude Code 2.1.339, hooks are sent through those rules, so cards would stop arriving.",
+          comment: "Settings row: the sandbox allowlist lacks the loopback host our hooks post to")
+    }
+
     /// Whether the row should read as a problem rather than as a status.
     nonisolated static func isProblem(_ state: State) -> Bool {
         switch state {
