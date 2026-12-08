@@ -1610,30 +1610,9 @@ final class EventServer {
         }
         let lines = body.split(separator: "\n", omittingEmptySubsequences: true)
         debugLog("transcript read: \(lines.count) lines")
-        for raw in lines.reversed() {
-            guard let lineData = raw.data(using: .utf8),
-                  let obj = try? JSONSerialization.jsonObject(with: lineData) as? [String: Any] else {
-                continue
-            }
-            let inner = (obj["message"] as? [String: Any]) ?? obj
-            let role = (inner["role"] as? String) ?? (obj["type"] as? String) ?? ""
-            guard role == "assistant" else { continue }
-
-            if let text = (inner["content"] as? String), !text.isEmpty {
-                debugLog("transcript read: found text shape A (\(text.count) chars)")
-                return text
-            }
-            if let blocks = inner["content"] as? [[String: Any]] {
-                let texts = blocks.compactMap { b -> String? in
-                    if let t = b["text"] as? String, !t.isEmpty { return t }
-                    return nil
-                }
-                if !texts.isEmpty {
-                    let joined = texts.joined(separator: "\n\n")
-                    debugLog("transcript read: found text shape B (\(joined.count) chars)")
-                    return joined
-                }
-            }
+        if let text = TurnReply.lastText(inLines: lines) {
+            debugLog("transcript read: found this turn's text (\(text.count) chars)")
+            return text
         }
         debugLog("transcript read: no assistant text found in \(lines.count) lines")
         return nil
