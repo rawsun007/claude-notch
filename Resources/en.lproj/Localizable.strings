@@ -1029,6 +1029,9 @@
 /* Card body when too many lines are marked important */
 "If several lines are marked important, none of them stands out. One line can carry the emphasis." = "If several lines are marked important, none of them stands out. One line can carry the emphasis.";
 
+/* Added to the banner on a stale card: Claude Code's prompts wait while the terminal has an unsent message */
+"If the terminal will not take your answer, send, clear or stash (Ctrl+S) the unsent message there first." = "If the terminal will not take your answer, send, clear or stash (Ctrl+S) the unsent message there first.";
+
 /* Settings sidebar group */
 "Info" = "Info";
 
