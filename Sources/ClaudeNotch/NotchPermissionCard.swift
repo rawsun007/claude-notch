@@ -118,6 +118,7 @@ struct PermissionCard: View {
         if request.isDangerous { parts.append("Destructive.") }
         else if isBudgetBlocked { parts.append("Over budget.") }
         parts.append("\(request.source), \(request.toolName).")
+        if request.mcpServer?.builtIn == true { parts.append("Built-in MCP server.") }
         if !request.cwd.isEmpty {
             parts.append("Project \((request.cwd as NSString).lastPathComponent).")
         }
@@ -156,6 +157,18 @@ struct PermissionCard: View {
                     }
                 }
                 Spacer()
+                if let badge = mcpBuiltInBadge(request.mcpServer) {
+                    Text(badge.label)
+                        .font(.system(size: 9, weight: .bold, design: .rounded))
+                        .foregroundColor(badge.color.opacity(0.95))
+                        .padding(.horizontal, 4)
+                        .padding(.vertical, 1)
+                        .background(
+                            RoundedRectangle(cornerRadius: 3, style: .continuous)
+                                .fill(badge.color.opacity(0.18))
+                        )
+                        .help(badge.help)
+                }
                 if let badge = sandboxBadge(sandbox) {
                     Text(badge.label)
                         .font(.system(size: 9, weight: .bold, design: .rounded))
