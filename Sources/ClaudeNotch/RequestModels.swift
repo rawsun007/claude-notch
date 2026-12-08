@@ -288,6 +288,9 @@ final class PermissionRequest: Identifiable, Equatable {
     /// a real hook payload.
     var mcpServer: McpServerInfo? = nil
 
+    /// `AnsweredElsewhere.signature` of the tool input this card asks about.
+    var inputSignature: String? = nil
+
     /// Has the session stopped listening to this card?
     var hasExpired: Bool { kind == .toolUse && Date() >= expiresAt }
 
