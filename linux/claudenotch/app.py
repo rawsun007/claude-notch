@@ -214,6 +214,8 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--install-hooks", action="store_true")
     ap.add_argument("--uninstall-hooks", action="store_true")
     ap.add_argument("--status", action="store_true")
+    ap.add_argument("--allow-hook-sandbox", action="store_true",
+                    help="add 127.0.0.1 to the Claude Code sandbox's allowed domains")
     ap.add_argument("--headless", action="store_true", help="run the hook server without a window")
     ap.add_argument("--no-install", action="store_true", help="do not install the hooks on start")
     ap.add_argument("--settings", action="store_true", help="open the Settings window")
@@ -227,9 +229,16 @@ def main(argv: list[str] | None = None) -> int:
     if args.uninstall_hooks:
         print(f"Hooks removed from {hooks.uninstall()}")
         return 0
+    if args.allow_hook_sandbox:
+        sandboxhost.apply(hooks.claude_dir())
+        print(f"127.0.0.1 is now an allowed sandbox domain in {hooks.settings_path()}")
+        return 0
     if args.status:
         print(f"hooks: {'installed' if hooks.installed() else 'not installed'} ({hooks.settings_path()})")
         print(f"app:   {'running' if _is_running() else 'not running'} (127.0.0.1:{hooks.PORT})")
+        if sandboxhost.blocked(sandboxhost.settings_files(hooks.claude_dir())):
+            print("warn:  the sandbox and a proxy are on, and 127.0.0.1 is not an allowed sandbox domain, "
+                  "so hooks may not arrive. Fix: claudenotch --allow-hook-sandbox")
         print(f"log:   {log_path()}")
         return 0
 
