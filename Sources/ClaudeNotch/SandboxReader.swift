@@ -31,6 +31,12 @@ enum SandboxReader {
         /// Domains the sandbox proxy will let through / always refuse.
         var allowedDomains: Int = 0
         var deniedDomains: Int = 0
+        /// The allowed domains themselves, not just how many. Needed to answer
+        /// whether the hook's own loopback address is among them.
+        var allowedHosts: Set<String> = []
+        /// A proxy is configured (HTTPS_PROXY and friends, in settings `env`
+        /// or the app's environment). Only filled in by `readClaude`.
+        var proxyConfigured: Bool = false
         /// Credentials the sandbox substitutes on egress, so the command reads
         /// a sentinel rather than the real secret (`sandbox.credentials`).
         var maskedCredentials: Int = 0
@@ -154,6 +160,7 @@ enum SandboxReader {
         }
 
         status.allowedDomains = allowed.count
+        status.allowedHosts = allowed
         status.deniedDomains = denied.count
         status.excludedCommands = excluded.count
         status.maskedCredentials = credentials
