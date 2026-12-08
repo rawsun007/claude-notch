@@ -37,12 +37,19 @@ enum TurnReply {
         return nil
     }
 
+    /// Claude Code records a Stop-key press as a user line. It ends a turn
+    /// rather than starting one, so a reply written before it is still this
+    /// turn's.
+    nonisolated private static let interrupted = "[Request interrupted by user"
+
     /// A user line that is somebody typing, as opposed to a tool result coming
     /// back (which sits in the middle of a turn) or a system-injected note.
     nonisolated private static func startsTurn(obj: [String: Any], inner: [String: Any]) -> Bool {
         if (obj["isMeta"] as? Bool) == true { return false }
-        if let text = inner["content"] as? String { return !text.isEmpty }
+        if let text = inner["content"] as? String { return !text.isEmpty && !text.hasPrefix(interrupted) }
         guard let blocks = inner["content"] as? [[String: Any]] else { return false }
-        return blocks.contains { ($0["type"] as? String) == "text" }
+        return blocks.contains {
+            ($0["type"] as? String) == "text" && !(($0["text"] as? String) ?? "").hasPrefix(interrupted)
+        }
     }
 }
