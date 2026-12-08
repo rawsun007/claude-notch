@@ -17,7 +17,7 @@ import subprocess
 import sys
 import urllib.request
 
-from . import __version__, hooks
+from . import __version__, hooks, sandboxhost
 
 
 def _choose_backend() -> None:
