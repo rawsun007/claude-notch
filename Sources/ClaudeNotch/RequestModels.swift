@@ -284,6 +284,10 @@ final class PermissionRequest: Identifiable, Equatable {
     /// that down and, when it runs out, says the CLI denied it.
     var cliDeadline: TimeInterval? = nil
 
+    /// The MCP server behind this call, when it is an MCP tool. Only set from
+    /// a real hook payload.
+    var mcpServer: McpServerInfo? = nil
+
     /// Has the session stopped listening to this card?
     var hasExpired: Bool { kind == .toolUse && Date() >= expiresAt }
 
