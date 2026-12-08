@@ -204,7 +204,44 @@ enum SandboxReader {
             layers.append(layer)
         }
         guard !layers.isEmpty else { return nil }
-        return merge(layers)
+        var status = merge(layers)
+        status.proxyConfigured = proxyConfigured(home: home, cwd: cwd, managedPath: managedPath)
+        return status
+    }
+
+    // MARK: - The hook's own host
+
+    /// The address our HTTP hooks post to.
+    nonisolated static let hookHost = "127.0.0.1"
+
+    /// Proxy variables, in any case: the CLI honours both spellings.
+    nonisolated private static let proxyKeys: Set<String> =
+        ["https_proxy", "http_proxy", "all_proxy"]
+
+    /// Whether a settings file's `env` block sets a proxy.
+    nonisolated static func envSetsProxy(_ data: Data) -> Bool {
+        guard let root = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any],
+              let env = root["env"] as? [String: Any] else { return false }
+        return env.contains { proxyKeys.contains($0.key.lowercased()) && !(("\($0.value)").isEmpty) }
+    }
+
+    nonisolated static func proxyConfigured(home: String, cwd: String, managedPath: String,
+                                            environment: [String: String] = ProcessInfo.processInfo.environment) -> Bool {
+        if environment.contains(where: { proxyKeys.contains($0.key.lowercased()) && !$0.value.isEmpty }) { return true }
+        for (path, _) in settingsPaths(cwd: cwd, home: home, managedPath: managedPath) {
+            if let data = FileManager.default.contents(atPath: path), envSetsProxy(data) { return true }
+        }
+        return false
+    }
+
+    /// Claude Code 2.1.339: with a proxy and the Bash sandbox both on, an HTTP
+    /// hook is sent through the sandbox's network rules, so its host has to be
+    /// in `sandbox.network.allowedDomains`. Ours is loopback; unlisted, every
+    /// card would silently stop arriving. False when nothing says the two are
+    /// combined, because an unrelated warning on a working setup is noise.
+    nonisolated static func hookHostBlocked(_ status: Status?) -> Bool {
+        guard let status, status.enabled, status.proxyConfigured else { return false }
+        return !(status.allowedHosts.contains(hookHost) || status.allowedHosts.contains("*"))
     }
 
     /// Codex's sandbox, from `~/.codex/config.toml`. Only what the file states
