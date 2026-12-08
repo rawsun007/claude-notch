@@ -2225,7 +2225,12 @@ func humanTitle(for tool: String) -> String {
     case "webrun", "web.run", "web": return "Search the web"
     case "view_image":   return "View image"
     case "update_plan":  return "Update plan"
-    default:             return "Run \(tool)"
+    default:
+        // Claude Code 2.1.339 asks, instead of refusing, about new hosts a
+        // sandboxed command tries to reach. The payload for that is not
+        // documented, so match on the name rather than an exact tool.
+        if NetworkAsk.isNetworkTool(tool) { return "Allow network access" }
+        return "Run \(tool)"
     }
 }
 
@@ -2311,6 +2316,7 @@ func humanDetail(for tool: String, input: [String: Any]) -> String {
         // keys, argv arrays included, before giving up on a detail line.
         let cmd = CodexToolInput.command(input)
         if !cmd.isEmpty { return cmd }
+        if let host = NetworkAsk.host(in: input) { return host }
         let known = CodexToolInput.string(
             input,
             keys: ["file_path", "path", "query", "q", "url", "subject", "prompt", "description"]
