@@ -2,7 +2,7 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
 <url>
 <loc>https://rawsun007.github.io/claude-notch/</loc>
-<lastmod>2026-11-27T00:00:00.000Z</lastmod>
+<lastmod>2026-12-08T00:00:00.000Z</lastmod>
 <changefreq>weekly</changefreq>
 <priority>1</priority>
 </url>
@@ -14,13 +14,13 @@
 </url>
 <url>
 <loc>https://rawsun007.github.io/claude-notch/changelog/</loc>
-<lastmod>2026-11-27T00:00:00.000Z</lastmod>
+<lastmod>2026-12-08T00:00:00.000Z</lastmod>
 <changefreq>weekly</changefreq>
 <priority>0.6</priority>
 </url>
 <url>
 <loc>https://rawsun007.github.io/claude-notch/changelog/macos/</loc>
-<lastmod>2026-12-05</lastmod>
+<lastmod>2026-12-08</lastmod>
 <changefreq>weekly</changefreq>
 <priority>0.6</priority>
 </url>
