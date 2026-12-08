@@ -551,7 +551,7 @@ struct QuestionCard: View {
                 Text(L("Too late to answer here", comment: "Banner title on a question card whose session stopped waiting"))
                     .font(.system(size: 12, weight: .semibold))
                     .foregroundColor(.orange)
-                Text(L("Claude stopped waiting after about five minutes and asked again where the session is running: your terminal, the VS Code extension, or a cloud session. Answer it there, not here.", comment: "Banner body on a question card whose session stopped waiting"))
+                Text(L("Claude stopped waiting after about five minutes and asked again where the session is running: your terminal, the VS Code extension, or a cloud session. Answer it there, not here.", comment: "Banner body on a question card whose session stopped waiting") + " " + ExpiredHint.unsentDraft)
                     .font(.system(size: 11, weight: .medium))
                     .foregroundColor(.white.opacity(0.7))
                     .fixedSize(horizontal: false, vertical: true)
