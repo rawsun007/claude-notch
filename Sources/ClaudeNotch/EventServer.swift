@@ -876,6 +876,16 @@ final class EventServer {
     }
 
     /// A tool call that worked ends whatever run of failures was going.
+    /// The tool call this payload describes has finished, so a card still
+    /// waiting on it was answered elsewhere (Remote Control, the terminal).
+    private func handleToolFinished(payload: [String: Any]) {
+        guard let toolName = payload["tool_name"] as? String,
+              let input = payload["tool_input"] as? [String: Any] else { return }
+        Task { @MainActor [weak state] in
+            state?.retireAnsweredElsewhere(toolName: toolName, input: input)
+        }
+    }
+
     private func handleToolSucceeded(payload: [String: Any]) {
         let sessionId = (payload["session_id"] as? String) ?? ""
         let cwd = (payload["cwd"] as? String) ?? ""
@@ -1704,6 +1714,7 @@ final class EventServer {
             resolver: resolver
         )
         req.mcpServer = mcpServer
+        req.inputSignature = AnsweredElsewhere.signature(toolInput)
         return req
     }
 
@@ -1849,9 +1860,11 @@ final class EventServer {
             handleInstructionsLoaded(payload: payload)
             sendOK(on: conn)
         case "PostToolUseFailure":
+            handleToolFinished(payload: payload)
             handleToolFailure(payload: payload)
             sendOK(on: conn)
         case "PostToolUse":
+            handleToolFinished(payload: payload)
             handleSkillRun(payload: payload)
             handleToolSucceeded(payload: payload)
             handleActivity(payload: payload)
