@@ -39,7 +39,8 @@ struct PermissionCard: View {
                     .foregroundColor(.orange)
                 Text(request.cliDeadline != nil
                      ? L("Claude Code denied this itself after two minutes, as it does for a dangerous rm in auto mode, and told Claude to find another way. Allowing here would not reach it.", comment: "Banner body on a dangerous rm card that the CLI denied on its own after two minutes")
-                     : L("Claude stopped waiting after about five minutes and asked again where the session is running: your terminal, the VS Code extension, or a cloud session. Allowing or denying here would not reach it.", comment: "Banner body on a permission card whose session stopped waiting"))
+                     : L("Claude stopped waiting after about five minutes and asked again where the session is running: your terminal, the VS Code extension, or a cloud session. Allowing or denying here would not reach it.", comment: "Banner body on a permission card whose session stopped waiting")
+                       + " " + ExpiredHint.unsentDraft)
                     .font(.system(size: 11, weight: .medium))
                     .foregroundColor(.white.opacity(0.7))
                     .fixedSize(horizontal: false, vertical: true)
