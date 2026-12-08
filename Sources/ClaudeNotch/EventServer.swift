@@ -1688,9 +1688,10 @@ final class EventServer {
     @MainActor
     private func makeToolPermissionRequest(
         toolName: String, toolInput: [String: Any], cwd: String,
+        mcpServer: McpServerInfo? = nil,
         resolver: @escaping (PermissionDecision, String?) -> Void
     ) -> PermissionRequest {
-        PermissionRequest(
+        let req = PermissionRequest(
             kind: .toolUse,
             title: humanTitle(for: toolName),
             detail: enrichedDetail(for: toolName, input: toolInput),
@@ -1702,6 +1703,8 @@ final class EventServer {
             dangerReasons: ToolPreviewParser.dangerReasons(for: toolName, input: toolInput),
             resolver: resolver
         )
+        req.mcpServer = mcpServer
+        return req
     }
 
     private func handleBlockingPermission(payload: [String: Any], on conn: HookConnection) {
@@ -1971,7 +1974,8 @@ final class EventServer {
     /// whole window; see PendingAnswer for why that does not scale past the
     /// number of cards the app is willing to queue.
     private func decidePermission(toolName: String, toolInput: [String: Any],
-                                  cwd: String, permissionMode: String = "", on conn: HookConnection,
+                                  cwd: String, permissionMode: String = "",
+                                  mcpServer: McpServerInfo? = nil, on conn: HookConnection,
                                   reply: @escaping (PermissionDecision, String?) -> String) {
         // A dangerous `rm` in auto or bypass mode: the CLI denies it itself after
         // two minutes, so the card and the held connection end then too.
@@ -1988,7 +1992,7 @@ final class EventServer {
                 return
             }
             let req = self.makeToolPermissionRequest(
-                toolName: toolName, toolInput: toolInput, cwd: cwd
+                toolName: toolName, toolInput: toolInput, cwd: cwd, mcpServer: mcpServer
             ) { decision, reason in
                 pending.answer(reply(decision, reason))
             }
@@ -2003,7 +2007,7 @@ final class EventServer {
         let toolInput = (payload["tool_input"] as? [String: Any]) ?? [:]
         let cwd       = (payload["cwd"]        as? String)        ?? ""
         let mode      = (payload["permission_mode"] as? String)   ?? ""
-        decidePermission(toolName: toolName, toolInput: toolInput, cwd: cwd, permissionMode: mode, on: conn) { final, reason in
+        decidePermission(toolName: toolName, toolInput: toolInput, cwd: cwd, permissionMode: mode, mcpServer: McpServerInfo.parse(payload), on: conn) { final, reason in
             var inner: [String: Any] = ["hookEventName": "PreToolUse", "permissionDecision": final.rawValue]
             if final == .deny, let r = reason, !r.isEmpty { inner["permissionDecisionReason"] = String(r.prefix(200)) }
             return Self.jsonBody(["hookSpecificOutput": inner])
@@ -2016,7 +2020,7 @@ final class EventServer {
         let toolInput = (payload["tool_input"] as? [String: Any]) ?? [:]
         let cwd       = (payload["cwd"]        as? String)        ?? ""
         let mode      = (payload["permission_mode"] as? String)   ?? ""
-        decidePermission(toolName: toolName, toolInput: toolInput, cwd: cwd, permissionMode: mode, on: conn) { final, _ in
+        decidePermission(toolName: toolName, toolInput: toolInput, cwd: cwd, permissionMode: mode, mcpServer: McpServerInfo.parse(payload), on: conn) { final, _ in
             guard final != .ask else { return Self.okBody }
             let behavior = (final == .allow) ? "allow" : "deny"
             return Self.jsonBody(["hookSpecificOutput": [
