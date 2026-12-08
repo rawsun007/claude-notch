@@ -170,6 +170,16 @@ back as the response.
   or minimized one. The tick lives in `AppState+Sound.swift`, started and
   stopped from `recompute()`; the 3-minute re-alert skips its chime while it
   is on.
+- **Claude Code 2.1.339 follow-ups**: **SandboxReader.hookHostBlocked** +
+  **SandboxHookFix** (a proxy and the Bash sandbox together route HTTP hooks
+  through the sandbox allowlist, so `127.0.0.1` must be listed; Settings row
+  with a one-click fix, Linux twin `linux/claudenotch/sandboxhost.py`),
+  **McpServerInfo** (`mcp_server`, `built_in` badge on the card),
+  **AnsweredElsewhere** (a PostToolUse for the same tool and input retires a
+  card answered on the phone or terminal; PermissionRequest has no
+  tool_use_id), **IdleNotice**, **NetworkAsk**, **ExpiredHint**, and
+  **TurnReply** (the closing message stops at the turn's prompt; Python twin
+  in `transcript.py`).
 - **PromptCacheState.swift**: a session's prompt-cache state, forwarded from the
   status line's `prompt_cache` (CLI 2.1.251+). Decides when the notch says
   anything: only when the cache is cold or about to be AND a rebuild cost is
