@@ -126,6 +126,10 @@ extension SettingsView {
             }
             group {
                 hookHealthRow
+                if SandboxReader.hookHostBlocked(SandboxReader.readClaude(cwd: "")) {
+                    divider
+                    hookSandboxRow
+                }
             }
             group {
                 aboutLink("Full changelog", ProjectLinks.changelog)
@@ -174,6 +178,31 @@ extension SettingsView {
             .padding(.vertical, 10).padding(.horizontal, 14)
             .accessibilityElement(children: .combine)
         }
+    }
+
+    /// Shown only when a proxy and the Bash sandbox are both on and our hook's
+    /// loopback host is not in the sandbox's allowlist: Claude Code 2.1.339
+    /// then sends the hook through the sandbox and every card goes missing.
+    @ViewBuilder
+    private var hookSandboxRow: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(alignment: .top, spacing: 10) {
+                Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.orange)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(L("Sandbox may block the hooks", comment: "Settings row title: the sandbox allowlist lacks our hook host"))
+                        .fontWeight(.medium)
+                    Text(HookHealth.sandboxSummary)
+                        .font(.caption).foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                Spacer(minLength: 0)
+            }
+            Button(L("Allow 127.0.0.1 in the sandbox", comment: "Settings button: adds the hook host to sandbox.network.allowedDomains")) {
+                do { try SandboxHookFix.apply() }
+                catch { NSWorkspace.shared.selectFile(SkillSettings.userSettingsPath, inFileViewerRootedAtPath: "") }
+            }
+        }
+        .padding(.vertical, 10).padding(.horizontal, 14)
     }
 
     /// Installed Claude Code version, whether a newer one exists, and a button

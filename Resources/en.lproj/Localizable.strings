@@ -312,6 +312,9 @@
 /* Button: approve the permission request */
 "Allow" = "Allow";
 
+/* Settings button: adds the hook host to sandbox.network.allowedDomains */
+"Allow 127.0.0.1 in the sandbox" = "Allow 127.0.0.1 in the sandbox";
+
 /* Button: approve every queued request. %d is how many */
 "Allow All (%d)" = "Allow All (%d)";
 
@@ -1590,6 +1593,9 @@
 /* Settings explanation */
 "Sample cards" = "Sample cards";
 
+/* Settings row title: the sandbox allowlist lacks our hook host */
+"Sandbox may block the hooks" = "Sandbox may block the hooks";
+
 /* Lead of the tooltip for the SANDBOX badge */
 "Sandboxed, tool calls are fenced in" = "Sandboxed, tool calls are fenced in";
 
@@ -2174,6 +2180,9 @@
 
 /* Note on a permission card when an allow rule matched only part of a chained command. %@ is the rule's label */
 "Your rule %@ matches part of this command, but the command runs more than one thing. Asking rather than allowing it silently." = "Your rule %@ matches part of this command, but the command runs more than one thing. Asking rather than allowing it silently.";
+
+/* Settings row: the sandbox allowlist lacks the loopback host our hooks post to */
+"Your sandbox and a proxy are both on, and 127.0.0.1 is not in the sandbox's allowed domains. From Claude Code 2.1.339, hooks are sent through those rules, so cards would stop arriving." = "Your sandbox and a proxy are both on, and 127.0.0.1 is not in the sandbox's allowed domains. From Claude Code 2.1.339, hooks are sent through those rules, so cards would stop arriving.";
 
 /* Card title: ~/.claude/settings.json was edited */
 "Your settings changed" = "Your settings changed";
