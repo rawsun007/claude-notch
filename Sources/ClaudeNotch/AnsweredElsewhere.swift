@@ -30,3 +30,36 @@ enum AnsweredElsewhere {
         return cardTool == ranTool && cardSignature == ranSignature
     }
 }
+
+extension AppState {
+    /// A tool call just finished (or failed). Take down any card still
+    /// waiting on that very call: its prompt was answered somewhere else.
+    ///
+    /// Quiet on purpose. The user did not touch the notch, so no sound, no
+    /// announcement and no keyboard hand-back; the history line says what
+    /// happened. The hook connection gets a plain "ask", which Claude Code
+    /// has already moved past.
+    func retireAnsweredElsewhere(toolName: String, input: [String: Any]) {
+        let ran = AnsweredElsewhere.signature(input)
+        let hits = permissionQueue.filter {
+            $0.kind == .toolUse && AnsweredElsewhere.matches(
+                cardTool: $0.toolName, cardSignature: $0.inputSignature,
+                ranTool: toolName, ranSignature: ran)
+        }
+        guard !hits.isEmpty else { return }
+        for req in hits {
+            permissionQueue.removeAll { $0.id == req.id }
+            permissionMirror?.withdraw(req.id)
+            req.resolver(.ask, nil)
+            appendHistory(HistoryEntry(
+                timestamp: Date(),
+                kind: .permission,
+                toolName: req.toolName,
+                title: req.title,
+                detail: "\(req.detail)  (answered elsewhere)",
+                project: (req.cwd as NSString).lastPathComponent,
+                outcome: .dismissed))
+        }
+        recompute()
+    }
+}
