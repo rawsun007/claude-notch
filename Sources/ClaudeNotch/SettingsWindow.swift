@@ -2071,15 +2071,17 @@ struct SettingsView: View {
     /// renders as two identical headings on the About page.
     static let whatsNew: [ChangeGroup] = [
         ChangeGroup(kind: .added, items: [
-        "Keep ringing until I answer, in Settings > Sounds. A card that has Claude waiting on you replays its alert every few seconds until you answer it: a permission, a dangerous command, or a question. Off by default.",
-        "The sessions CSV export has an active_s column with each session's active time.",
-        ]),
-        ChangeGroup(kind: .fixed, items: [
-        "Session times in History mean time spent working, not time the terminal was open. Breaks longer than five minutes no longer count.",
-        "Times past a day read as days, like 3d 10h, in the notch's Sessions and Projects tabs.",
+        "A warning in Settings when your sandbox and a proxy would block ClaudeNotch's hooks, with a button that fixes it. Claude Code 2.1.339 needs 127.0.0.1 in the sandbox's allowed domains.",
+        "A BUILT-IN MCP badge on a card whose tool comes from one of Claude Desktop's own MCP servers, which can run commands or control the computer.",
+        "A card that asks to reach a new network host is titled \"Allow network access\" and shows the host.",
         ]),
         ChangeGroup(kind: .changed, items: [
-        "The unlabeled green bar under each project in the notch's Projects tab is gone.",
+        "A card whose prompt you answered on your phone or in the terminal now goes away by itself, quietly, instead of waiting out its window with buttons that do nothing.",
+        "A stale card tells you what to do when the terminal will not take your answer: send, clear or stash the unsent message first.",
+        "\"Waiting for your input\" no longer shows while a background agent is still working.",
+        ]),
+        ChangeGroup(kind: .fixed, items: [
+        "The finished card no longer shows the previous turn's reply when a turn ended without any text. A turn you stopped keeps the reply it had written.",
         ]),
     ]
 }
