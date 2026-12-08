@@ -27,3 +27,15 @@ final class McpServerInfoTests: XCTestCase {
         XCTAssertFalse(info.name.contains("\n"))
     }
 }
+
+final class McpBuiltInBadgeTests: XCTestCase {
+    func testOnlyBuiltInServersGetABadge() {
+        XCTAssertNotNil(mcpBuiltInBadge(McpServerInfo(name: "computer", source: "sdk", builtIn: true)))
+        XCTAssertNil(mcpBuiltInBadge(McpServerInfo(name: "github", source: "user", builtIn: false)))
+        XCTAssertNil(mcpBuiltInBadge(nil))
+    }
+
+    func testTheTooltipNamesTheServer() {
+        XCTAssertTrue(mcpBuiltInBadge(McpServerInfo(name: "computer", source: "sdk", builtIn: true))!.help.contains("computer"))
+    }
+}
