@@ -53,8 +53,29 @@ def _text(entry: dict) -> str | None:
     return None
 
 
+# Claude Code records a Stop-key press as a user line. It ends a turn rather
+# than starting one, so the reply written before it is still this turn's.
+_INTERRUPTED = "[Request interrupted by user"
+
+
+def _starts_turn(entry: dict) -> bool:
+    """A user line that is somebody typing, not a tool result (mid-turn) or a
+    system-injected note. Past it, nothing is this turn's."""
+    inner = entry.get("message") if isinstance(entry.get("message"), dict) else entry
+    role = inner.get("role") or entry.get("type") or ""
+    if role != "user" or entry.get("isMeta") is True:
+        return False
+    content = inner.get("content")
+    if isinstance(content, str):
+        return bool(content) and not content.startswith(_INTERRUPTED)
+    if isinstance(content, list):
+        return any(isinstance(b, dict) and b.get("type") == "text"
+                   and not str(b.get("text", "")).startswith(_INTERRUPTED) for b in content)
+    return False
+
+
 def last_assistant_text(path: str, allowed: list[str] | None = None) -> str | None:
-    """The newest assistant text in the transcript, or None."""
+    """The newest assistant text of the current turn, or None."""
     if not is_allowed(path, allowed):
         return None
     try:
@@ -77,6 +98,10 @@ def last_assistant_text(path: str, allowed: list[str] | None = None) -> str | No
             text = _text(entry)
             if text:
                 return clean(text)
+            # A turn that ended with no text must not hand back the previous
+            # turn's reply. Claude Code fixed the same flaw in 2.1.339.
+            if _starts_turn(entry):
+                return None
     return None
 
 
