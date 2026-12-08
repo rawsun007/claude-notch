@@ -962,6 +962,12 @@ final class EventServer {
         let sessionId = (payload["session_id"] as? String) ?? ""
         Task { @MainActor [weak state] in
             guard let state else { return }
+            // "Waiting for your input" while a background agent is still
+            // working is not waiting on you. See IdleNotice.
+            let cwd = (payload["cwd"] as? String) ?? ""
+            let running = state.sessions[state.sessionKey(sessionId: sessionId, cwd: cwd)]?.runningAgentCount ?? 0
+            if IdleNotice.shouldSuppress(notificationType: payload["notification_type"] as? String,
+                                         runningAgents: running) { return }
             // A background agent that needs input is stuck, and it has no terminal
             // to be stuck in front of. Say which agent, say what it was asked to
             // do, and let the card open it.
