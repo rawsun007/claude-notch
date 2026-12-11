@@ -183,6 +183,8 @@ class HookServer:
             return protocol.pretool_body(protocol.ASK)
         if self.paused.is_set() and kind in (protocol.PERMISSION, protocol.PERM_REQUEST, protocol.QUESTION):
             return protocol.timeout_body(kind) if kind != protocol.QUESTION else protocol.OK_BODY
+        if payload.get("hook_event_name") in protocol.FACT_EVENTS:
+            self.state.note_session_facts(payload)
         if kind in (protocol.PERMISSION, protocol.PERM_REQUEST):
             return self._wait_for_permission(kind, payload)
         if kind == protocol.QUESTION:

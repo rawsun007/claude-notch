@@ -622,6 +622,24 @@ class AppState:
             if s is not None:
                 s.permission_mode = mode[:32]
 
+    def note_session_facts(self, payload: dict) -> None:
+        """The model and context window a hook carries (protocol.session_facts).
+        As on the Mac, the model only fills a gap, since the status line spells
+        it its own way, and the window is Claude Code's own number so it wins.
+        Never creates a session."""
+        model, window = protocol.session_facts(payload)
+        if model is None and window is None:
+            return
+        key = str(payload.get("session_id") or "") or str(payload.get("cwd") or "")
+        with self._lock:
+            s = self.sessions.get(key)
+            if s is None:
+                return
+            if model and not s.model:
+                s.model = model[:64]
+            if window:
+                s.context_window = window
+
     def handle_event(self, payload: dict) -> None:
         event = payload.get("hook_event_name") or ""
         sid = str(payload.get("session_id") or "")
