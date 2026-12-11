@@ -22,9 +22,10 @@ struct HookSessionFacts: Equatable {
     nonisolated static func parse(_ payload: [String: Any]) -> HookSessionFacts {
         var facts = HookSessionFacts()
         if let raw = payload["model"] as? String {
-            let m = String(raw.unicodeScalars.filter { !CharacterSet.controlCharacters.contains($0) }
-                .map(Character.init).prefix(maxModelLength))
-                .trimmingCharacters(in: .whitespaces)
+            // Trim before capping, so the cap counts what is kept.
+            let m = String(String(raw.unicodeScalars.filter { !CharacterSet.controlCharacters.contains($0) }
+                .map(Character.init)).trimmingCharacters(in: .whitespaces)
+                .prefix(maxModelLength))
             if !m.isEmpty { facts.model = m }
         }
         if let ctx = payload["context_window"] as? [String: Any] {
