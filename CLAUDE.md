@@ -180,11 +180,16 @@ back as the response.
   tool_use_id), **IdleNotice**, **NetworkAsk**, **ExpiredHint**, and
   **TurnReply** (the closing message stops at the turn's prompt; Python twin
   in `transcript.py`).
-- **Claude Code 2.1.345 follow-ups**: **McpBuiltInDanger** (an acting tool,
-  not a read-only one, on a `built_in` MCP server gets a danger reason, so the
-  red card and Touch ID gate apply) and **HookSessionFacts** (`model` and
+- **Claude Code 2.1.345 follow-ups**: **McpBuiltInDanger** (a `built_in` MCP
+  tool whose name has a word that runs or destroys, `run_command`,
+  `deleteFile`, gets a danger reason, so the red card and Touch ID gate apply.
+  Never every non-read tool: a danger flag outranks Always-allow rules, so
+  holding each click of computer use leaves no way to quiet it. Python twin
+  `linux/claudenotch/mcpdanger.py`) and **HookSessionFacts** (`model` and
   `context_window.context_window_size` on tool, permission and Stop hooks; the
-  model only fills a gap, the window always wins).
+  model only fills a gap, the window always wins. Python twin
+  `protocol.session_facts` + `AppState.note_session_facts`, which never
+  creates a session).
 - **PromptCacheState.swift**: a session's prompt-cache state, forwarded from the
   status line's `prompt_cache` (CLI 2.1.251+). Decides when the notch says
   anything: only when the cache is cold or about to be AND a rebuild cost is
