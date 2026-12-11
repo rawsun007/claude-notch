@@ -14,7 +14,7 @@ import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlsplit
 
-from . import hooks, protocol, statusline
+from . import hooks, mcpdanger, protocol, statusline
 from .state import AppState, PermissionCard, QuestionCard
 
 MAX_BODY = 2 * 1024 * 1024
@@ -202,7 +202,8 @@ class HookServer:
 
         tool_input = payload.get("tool_input") if isinstance(payload.get("tool_input"), dict) else {}
         card = PermissionCard(str(payload.get("tool_name") or "tool"), tool_input, str(payload.get("cwd") or ""),
-                              kind, str(payload.get("session_id") or ""), resolve=resolve)
+                              kind, str(payload.get("session_id") or ""), resolve=resolve,
+                              builtin_mcp=mcpdanger.is_builtin(payload))
         card.permission_mode = str(payload.get("permission_mode") or "")[:32]
         self.state.enqueue_permission(card)
         if not done.wait(self.window):

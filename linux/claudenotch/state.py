@@ -23,6 +23,7 @@ from typing import Callable
 
 from . import fsutil, protocol
 from .danger import danger_reasons
+from . import mcpdanger
 from . import modelswitch, transcript, worktree
 from .redact import redact
 from .stats import StatsStore
@@ -57,6 +58,8 @@ class PermissionCard:
     resolve: Callable[[str, str | None], None] = lambda d, r: None
     id: int = field(default_factory=lambda: next(_ids))
     created: float = field(default_factory=time.monotonic)
+    # The hook's mcp_server.built_in (see mcpdanger).
+    builtin_mcp: bool = False
 
     def __post_init__(self):
         self.confirm_now = False
@@ -74,6 +77,9 @@ class PermissionCard:
         self.new = redact(pv.new)
         self.extra = [redact(x) for x in pv.extra if x]
         self.dangers = danger_reasons(self.tool, self.tool_input)
+        mcp = mcpdanger.reason(self.builtin_mcp, self.tool)
+        if mcp:
+            self.dangers = self.dangers + [mcp]
         # What an always-allow rule is matched against: the raw text, never
         # the redacted one, or a rule for one command would match another.
         self.match_text = pv.detail
