@@ -198,3 +198,28 @@ def token_allows(query: str, expected: str | None) -> bool:
         return True
     offered = (parse_qs(query).get("t") or [""])[0]
     return bool(offered) and hmac.compare_digest(offered, expected)
+
+
+FACT_EVENTS = ("PreToolUse", "PermissionRequest", "PostToolUse", "Stop")
+_WINDOW_RANGE = (1_000, 10_000_000)
+
+
+def session_facts(payload: dict) -> tuple[str | None, int | None]:
+    """(model, context window) that tool, permission and Stop hooks carry from
+    Claude Code 2.1.345: ``model`` and ``context_window.context_window_size``.
+    The Mac's HookSessionFacts.parse. Untrusted: control characters dropped,
+    trimmed then capped, and a window outside a believable range ignored."""
+    model = None
+    raw = payload.get("model") if isinstance(payload, dict) else None
+    if isinstance(raw, str):
+        m = "".join(c for c in raw if c.isprintable()).strip()[:128]
+        model = m or None
+    window = None
+    ctx = payload.get("context_window") if isinstance(payload, dict) else None
+    if isinstance(ctx, dict):
+        w = ctx.get("context_window_size")
+        if isinstance(w, float) and w.is_integer():
+            w = int(w)
+        if isinstance(w, int) and not isinstance(w, bool) and _WINDOW_RANGE[0] <= w <= _WINDOW_RANGE[1]:
+            window = w
+    return model, window
