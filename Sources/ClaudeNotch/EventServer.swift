@@ -1820,6 +1820,18 @@ final class EventServer {
         let eventName = (payload["hook_event_name"] as? String) ?? ""
         let toolName  = (payload["tool_name"] as? String) ?? ""
 
+        // Claude Code 2.1.345 puts the model and context window on these.
+        if ["PreToolUse", "PermissionRequest", "PostToolUse", "Stop"].contains(eventName) {
+            let facts = HookSessionFacts.parse(payload)
+            if !facts.isEmpty {
+                let sid = (payload["session_id"] as? String) ?? ""
+                let cwd = (payload["cwd"] as? String) ?? ""
+                Task { @MainActor [weak state] in
+                    state?.noteHookSessionFacts(sessionId: sid, cwd: cwd, facts)
+                }
+            }
+        }
+
         switch eventName {
         case "PreToolUse":
             switch toolName {
