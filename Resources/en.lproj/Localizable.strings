@@ -204,6 +204,9 @@
 /* Menu item naming the five-hour usage window */
 "5h plan limit" = "5h plan limit";
 
+/* Danger reason on a card for a tool that acts on the computer through a built-in MCP server */
+"A built-in MCP server can act on your whole computer" = "A built-in MCP server can act on your whole computer";
+
 /* Why a link-triggered resume is treated as dangerous */
 "A link can be opened by any page you visit" = "A link can be opened by any page you visit";
 

@@ -1695,7 +1695,8 @@ final class EventServer {
             cwd: cwd,
             originatorBundleID: Self.capturedOriginator(state: state),
             preview: ToolPreviewParser.preview(for: toolName, input: toolInput),
-            dangerReasons: ToolPreviewParser.dangerReasons(for: toolName, input: toolInput),
+            dangerReasons: ToolPreviewParser.dangerReasons(for: toolName, input: toolInput)
+                + (McpBuiltInDanger.reason(server: mcpServer, toolName: toolName).map { [$0] } ?? []),
             resolver: resolver
         )
         req.mcpServer = mcpServer
