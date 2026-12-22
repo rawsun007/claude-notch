@@ -32,6 +32,9 @@ final class DeleteTargetsTests: XCTestCase {
             ("cd \"$DIR\" && rm -rf dist", ["…/dist"]),
             ("cd - && rm -rf dist", ["…/dist"]),
             ("rm -rf \"$DIR\"/*", ["$DIR/*"]),
+            ("rm -rf $(cat list) b", ["$(cat list)", "~/app/b"]),
+            ("rm -rf `cat list` b", ["`cat list`", "~/app/b"]),
+            ("cd \"$(dirname \"$0\")\" && rm -rf build", ["…/build"]),
             // in front of, and around, the command
             ("sudo -u root rm -rf /opt/x", ["/opt/x"]),
             ("FOO=1 rm -rf x", ["~/app/x"]),
