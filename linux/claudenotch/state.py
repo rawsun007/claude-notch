@@ -23,7 +23,7 @@ from typing import Callable
 
 from . import fsutil, protocol
 from .danger import danger_reasons
-from . import deletetargets, mcpdanger
+from . import attachments, deletetargets, mcpdanger
 from . import modelswitch, transcript, worktree
 from .redact import redact
 from .stats import StatsStore
@@ -121,6 +121,7 @@ class Session:
     cwd: str
     status: str = "ready"           # "working", "waiting", "ready"
     last_prompt: str = ""
+    attachments: str = ""           # "2 images", for the prompt it is working on
     updated: float = field(default_factory=time.time)
     agents: int = 0
     # From Claude Code's status line (statusline.py); empty / None until one arrives.
@@ -661,6 +662,7 @@ class AppState:
                 s = self._touch(sid, cwd, "working")
                 if s:
                     s.last_prompt = redact(str(payload.get("prompt") or ""))[:200]
+                    s.attachments = attachments.summary(payload)
                 # A new turn answers that session's "done" and "waiting for your
                 # input" cards: you are back in the terminal. Left up, they
                 # outrank every auto-allowed card and the whole turn runs with
