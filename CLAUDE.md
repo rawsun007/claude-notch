@@ -197,6 +197,10 @@ back as the response.
   `linux/claudenotch/hooksoff.py` (`--enable-hooks`, and a `--status` line).
   Settings files are rewritten with their permissions kept
   (`fsutil.write_private`).
+- **PromptAttachments.swift**: counts of the images and documents sent with a
+  prompt (`attachments` on UserPromptSubmit, 2.1.348+), shown until the
+  session's next prompt. Counts only, never the file paths. Python twin
+  `linux/claudenotch/attachments.py`.
 - **PromptCacheState.swift**: a session's prompt-cache state, forwarded from the
   status line's `prompt_cache` (CLI 2.1.251+). Decides when the notch says
   anything: only when the cache is cold or about to be AND a rebuild cost is
