@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import json
 import os
+from typing import Callable
 
 KEY = "disableAllHooks"
 USER, ORGANIZATION = "user", "organization"
@@ -50,6 +51,13 @@ def turn_on(settings_path: str) -> None:
     if data.pop(KEY, None) is None:
         return
     fsutil.write_private(settings_path, json.dumps(data, indent=2) + "\n")
+
+
+def install_and_turn_on(install: Callable[[], str]) -> str:
+    """What the Install or Reinstall button runs."""
+    path = install()
+    turn_on(path)
+    return path
 
 
 def note(src: str | None) -> str:
