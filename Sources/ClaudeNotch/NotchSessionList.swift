@@ -457,6 +457,18 @@ struct SessionsList: View {
                                 Self.budgetChip(label, help: L("WebSearch calls this session has used of its budget. Raise CLAUDE_CODE_MAX_WEB_SEARCHES_PER_SESSION to allow more.",
                                                                comment: "Tooltip on the web search budget badge"))
                             }
+                            if !session.promptAttachments.isEmpty {
+                                HStack(spacing: 2) {
+                                    Image(systemName: "paperclip")
+                                        .font(.system(size: 7, weight: .semibold))
+                                    Text(session.promptAttachments)
+                                        .font(.system(size: 9, design: .rounded))
+                                        .lineLimit(1)
+                                }
+                                .foregroundColor(.white.opacity(0.5))
+                                .help(L("Sent with the prompt this session is working on", comment: "Tooltip on the attachments of a session's prompt"))
+                                .accessibilityElement(children: .combine)
+                            }
                             Spacer(minLength: 8)
                             if session.taskTotal > 0 {
                                 TaskMeter(done: session.taskDone, total: session.taskTotal)
