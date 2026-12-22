@@ -206,10 +206,10 @@ final class EventServer {
         workQueue.async { [weak self] in
             guard let self else { return }
             let model = ClaudeUsageReader.lastUsedModel()
-            let effort = ClaudeUsageReader.effortFromSettings()
+            let settings = EffortSettings.load()
             Task { @MainActor [weak state = self.state] in
                 if !model.isEmpty { state?.noteStartupModel(model) }
-                state?.noteEffort(effort)
+                if let state { state.noteEffort(EffortSettings.level(in: settings, model: state.currentModel)) }
             }
         }
 
