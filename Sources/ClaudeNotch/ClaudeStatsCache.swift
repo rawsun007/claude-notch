@@ -52,6 +52,15 @@ enum ClaudeStatsCache {
         var longestSessionMessages = 0
         var perModel: [String: ModelTokens] = [:]
         var daily: [DayActivity] = []
+        /// `dailyModelTokensVersion`: how the CLI counted tokens in this file.
+        /// Zero when the file does not say.
+        var tokenCountVersion = 0
+
+        /// Whether each response is counted once. Before Claude Code 2.1.354 a
+        /// response written as several transcript lines was counted for every
+        /// line, so token totals came out two to three times too high. Only
+        /// tokens were affected: sessions, messages, days and streaks were not.
+        var countsEachResponseOnce: Bool { tokenCountVersion >= 6 }
 
         var totalTokens: Int { perModel.values.reduce(0) { $0 + $1.total } }
 
@@ -118,6 +127,7 @@ enum ClaudeStatsCache {
         s.totalSessions = intValue(root["totalSessions"])
         s.totalMessages = intValue(root["totalMessages"])
         s.firstSessionDate = root["firstSessionDate"] as? String ?? ""
+        s.tokenCountVersion = intValue(root["dailyModelTokensVersion"])
 
         if let longest = root["longestSession"] as? [String: Any] {
             // Milliseconds in the file: 2_265_008_853 reads as 26d 5h in the
