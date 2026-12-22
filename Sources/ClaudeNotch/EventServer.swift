@@ -1700,6 +1700,7 @@ final class EventServer {
             resolver: resolver
         )
         req.mcpServer = mcpServer
+        req.deleteLines = DeleteTargets.lines(for: toolName, input: toolInput, cwd: cwd)
         req.inputSignature = AnsweredElsewhere.signature(toolInput)
         return req
     }
