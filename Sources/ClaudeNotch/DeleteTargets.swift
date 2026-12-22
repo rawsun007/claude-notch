@@ -202,6 +202,30 @@ enum DeleteTargets {
         return "/" + parts.joined(separator: "/")
     }
 
+    // MARK: - Card lines
+
+    nonisolated static let maxLines = 3
+
+    /// "Deletes ~/app/build", at most three, then how many were left out.
+    /// Redacted like everything else on a card.
+    nonisolated static func lines(for tool: String, input: [String: Any], cwd: String,
+                                  home: String = NSHomeDirectory()) -> [String] {
+        guard tool == "Bash", let command = input["command"] as? String else { return [] }
+        let all = paths(in: command, cwd: cwd, home: home)
+        var out = all.prefix(maxLines).map { path -> String in
+            switch path {
+            case "/": return L("Deletes / (the whole disk)", comment: "Danger banner line: rm on the root folder")
+            case "~": return L("Deletes ~ (your whole home folder)", comment: "Danger banner line: rm on the home folder")
+            default: return String(format: L("Deletes %@", comment: "Danger banner line. %@ is the full path a recursive rm would delete"),
+                                   SecretRedactor.redact(path))
+            }
+        }
+        if all.count > maxLines {
+            out.append(String(format: L("and %d more", comment: "Danger banner line: further paths a recursive rm would delete"), all.count - maxLines))
+        }
+        return out
+    }
+
     private nonisolated static func short(_ path: String, home: String) -> String {
         if path == home { return "~" }
         return path.hasPrefix(home + "/") ? "~" + path.dropFirst(home.count) : path
