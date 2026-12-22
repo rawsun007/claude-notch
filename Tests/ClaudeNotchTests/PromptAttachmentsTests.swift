@@ -24,6 +24,7 @@ final class PromptAttachmentsTests: XCTestCase {
 
     func testTheSessionKeepsThemUntilItsNextPrompt() {
         let s = AppState()
+        s.upsertSession(id: "attach-1", cwd: "/tmp/attach", create: true) { _ in }
         s.noteUserPrompt("look", sessionId: "attach-1", attachments: "2 images")
         XCTAssertEqual(s.sessions["attach-1"]?.promptAttachments, "2 images")
         XCTAssertEqual(s.lastUserPrompt, "look · 2 images")
