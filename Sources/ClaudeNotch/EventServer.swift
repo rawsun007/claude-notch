@@ -949,9 +949,10 @@ final class EventServer {
 
     private func handlePrompt(payload: [String: Any]) {
         let sessionId = (payload["session_id"] as? String) ?? ""
+        let attachments = PromptAttachments.summary(PromptAttachments.counts(payload))
         Task { @MainActor [weak state] in
             let prompt = (payload["prompt"] as? String) ?? ""
-            state?.noteUserPrompt(prompt, sessionId: sessionId)
+            state?.noteUserPrompt(prompt, sessionId: sessionId, attachments: attachments)
         }
     }
 
