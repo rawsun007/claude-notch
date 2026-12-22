@@ -314,6 +314,11 @@ class IdleCardView(QWidget):
         agents = sum(s.agents for s in sessions)
         if agents:
             r1.addWidget(_badge("1 agent" if agents == 1 else f"{agents} agents", ms.PURPLE, 0.18))
+        # Images and documents sent with the prompt it is working on.
+        if top and getattr(top, "attachments", ""):
+            sent = _badge(top.attachments, ms.WHITE, 0.10)
+            sent.setToolTip("Sent with the prompt this session is working on")
+            r1.addWidget(sent)
         # Files Claude edited this session.
         files = cardmodel.files_badge(len(getattr(top, "edited_files", ()) or ())) if top else ""
         self.files_badge = None
@@ -498,6 +503,8 @@ class SessionsListView(QWidget):
             if r.agents:
                 line.addWidget(_chip("1 agent" if r.agents == 1 else f"{r.agents} agents", ms.PURPLE, 9,
                                      "medium", (5, 2), 4))
+            if r.attachments:
+                line.addWidget(_chip(r.attachments, ms.WHITE, 9, "medium", (5, 2), 4))
             line.addStretch(1)
             line.addSpacing(8)
             line.addWidget(nw.Text(r.status, 10, opacity=0.5, fixed=True))
@@ -534,6 +541,8 @@ class SessionsListView(QWidget):
                 parts.append(fm9.horizontalAdvance(r.waiting) + 10)
             if r.agents:
                 parts.append(fm9.horizontalAdvance(f"{r.agents} agents") + 10)
+            if r.attachments:
+                parts.append(fm9.horizontalAdvance(r.attachments) + 10)
             parts.append(fm10.horizontalAdvance(r.status) + 12)
             widest = max(widest, sum(parts) + (len(parts) - 1) * 8)
             if r.meter is not None:
