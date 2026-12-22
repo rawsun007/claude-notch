@@ -87,7 +87,7 @@ class PermissionCardView(QWidget):
         if stale:
             v.addWidget(nw.expired_banner(nw.TOO_LATE_PERMISSION))
         if dangerous:
-            v.addWidget(nw.danger_banner(card.dangers, pet=pet))
+            v.addWidget(nw.danger_banner(card.dangers, pet=pet, deletes=card.deletes))
         if block is not None:
             v.addWidget(self._budget_banner(block))
 
@@ -258,7 +258,7 @@ class PermissionCardView(QWidget):
 
     def budget(self, screen_h: float = 900.0) -> tuple[float, float]:
         """NotchView.size(for: .permission) for this card."""
-        return notchgeom.permission_size(dangers=len(self.card.dangers), screen_h=screen_h,
+        return notchgeom.permission_size(dangers=len(self.card.dangers) + (len(self.card.deletes) if self.card.dangers else 0), screen_h=screen_h,
                                          budget=getattr(self.card, "budget_block", None) is not None,
                                          **cardmodel.preview_budget(self.text.preview))
 
