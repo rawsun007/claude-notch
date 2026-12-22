@@ -20,7 +20,7 @@ import gi
 gi.require_version("Gtk", "3.0")
 from gi.repository import Gtk, Pango  # noqa: E402
 
-from . import __version__, autostart, hooks  # noqa: E402
+from . import __version__, autostart, hooks, hooksoff  # noqa: E402
 from .settings import Store  # noqa: E402
 from .state import AppState  # noqa: E402
 
@@ -173,7 +173,7 @@ class SettingsWindow(Gtk.Window):
         p.pack_start(self.hooks_status, False, False, 4)
         row = Gtk.Box(spacing=8)
         self.install_btn = Gtk.Button(label="Install hooks")
-        self.install_btn.connect("clicked", lambda *_: self._hooks(hooks.install))
+        self.install_btn.connect("clicked", lambda *_: self._hooks(lambda: hooksoff.install_and_turn_on(hooks.install)))
         self.remove_btn = Gtk.Button(label="Remove hooks")
         self.remove_btn.connect("clicked", lambda *_: self._hooks(hooks.uninstall))
         row.pack_start(self.install_btn, False, False, 0)
