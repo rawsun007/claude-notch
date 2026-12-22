@@ -194,7 +194,7 @@ struct PermissionCard: View {
             .accessibilityLabel(headerSpoken)
 
             if request.isDangerous {
-                DangerBanner(reasons: request.dangerReasons, showPet: showPet)
+                DangerBanner(reasons: request.dangerReasons, deletes: request.deleteLines, showPet: showPet)
             }
 
             if let block = request.budgetBlock {
@@ -405,6 +405,7 @@ struct PermissionCard: View {
 
 struct DangerBanner: View {
     let reasons: [String]
+    var deletes: [String] = []
     var showPet: Bool = false
     var body: some View {
         HStack(alignment: .top, spacing: 8) {
@@ -421,6 +422,15 @@ struct DangerBanner: View {
                         .font(.system(size: 10))
                         .foregroundColor(.red.opacity(0.85))
                         .fixedSize(horizontal: false, vertical: true)
+                }
+                // One line each, cut in the middle: where a path starts and
+                // where it ends are both what makes it the wrong one.
+                ForEach(deletes, id: \.self) { line in
+                    Text(line)
+                        .font(.system(size: 10, weight: .semibold, design: .monospaced))
+                        .foregroundColor(.white.opacity(0.9))
+                        .lineLimit(1).truncationMode(.middle)
+                        .help(line)
                 }
             }
             Spacer(minLength: 0)
@@ -447,7 +457,7 @@ struct DangerBanner: View {
         // label rather than letting each become its own stop.
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(
-            (["This command is destructive."] + reasons).joined(separator: " ")
+            (["This command is destructive."] + reasons + deletes).joined(separator: " ")
         )
     }
 }
