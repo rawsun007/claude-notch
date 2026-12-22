@@ -48,6 +48,8 @@ clicks, and never offers Always allow. A card nobody answers within 285
 seconds goes back to the terminal, exactly as if the app were not running.
 
 `claudenotch --status` shows whether the hooks are installed and the app is up.
+If it says hooks are switched off (`disableAllHooks`), `claudenotch --enable-hooks`
+turns them back on.
 
 ## Desktops
 
