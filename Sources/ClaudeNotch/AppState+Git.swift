@@ -402,10 +402,10 @@ extension AppState {
             outcome: .info))
     }
 
-    func noteUserPrompt(_ prompt: String, sessionId: String = "") {
+    func noteUserPrompt(_ prompt: String, sessionId: String = "", attachments: String = "") {
         // A new turn: whatever was in flight for the last one is now irrelevant.
         turnGate.workStarted(TurnGate.key(sessionId: sessionId, cwd: currentCwd))
-        lastUserPrompt = String(prompt.prefix(140))
+        lastUserPrompt = [String(prompt.prefix(140)), attachments].filter { !$0.isEmpty }.joined(separator: " · ")
         lastClaudeResponse = ""
         fullClaudeResponse = ""
         lastClaudeResponseAt = nil
@@ -414,6 +414,7 @@ extension AppState {
         upsertSession(id: sessionId, cwd: currentCwd) { s in
             s.status = "thinking"
             s.lastResponse = ""
+            s.promptAttachments = attachments
             // The audit only counts work done for the reply it is judging.
             // fullResponse has to go too: it is the claim the audit reads, and
             // leaving the last turn's text there means a turn that only answers
