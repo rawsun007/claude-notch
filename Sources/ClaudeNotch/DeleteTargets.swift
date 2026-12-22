@@ -75,6 +75,17 @@ enum DeleteTargets {
                 flush()
                 while i + 1 < source.count, ">&|<".contains(source[i + 1]) { i += 1 }
                 skipNext = true
+            case "$" where i + 1 < source.count && source[i + 1] == "(", "`":
+                // `$(…)` or backticks: one word, whatever is inside.
+                started = true; word.dynamic = true; word.text.append(c)
+                var depth = 0
+                while i + 1 < source.count {
+                    i += 1
+                    word.text.append(source[i])
+                    if c == "`" { if source[i] == "`" { break } else { continue } }
+                    if source[i] == "(" { depth += 1 }
+                    if source[i] == ")" { depth -= 1; if depth == 0 { break } }
+                }
             case "#" where !started:
                 while i + 1 < source.count, source[i + 1] != "\n" { i += 1 }
             default:
