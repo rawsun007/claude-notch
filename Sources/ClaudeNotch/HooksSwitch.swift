@@ -31,4 +31,21 @@ enum HooksSwitch {
         source(user: FileManager.default.contents(atPath: userPath),
                managed: FileManager.default.contents(atPath: managedPath))
     }
+
+    /// The settings JSON with the switch removed and every other key kept.
+    /// Throws on JSON that is not an object, so a broken file is never replaced.
+    nonisolated static func turningOn(in data: Data) throws -> Data {
+        guard var root = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] else {
+            throw SkillSettings.WriteError.unreadable("settings")
+        }
+        root[key] = nil
+        return try JSONSerialization.data(withJSONObject: root,
+                                          options: [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes])
+    }
+
+    /// Apply it to ~/.claude/settings.json. No file means nothing to undo.
+    static func turnOn(path: String = SkillSettings.userSettingsPath) throws {
+        guard let current = FileManager.default.contents(atPath: path) else { return }
+        try turningOn(in: current).write(to: URL(fileURLWithPath: path), options: .atomic)
+    }
 }
