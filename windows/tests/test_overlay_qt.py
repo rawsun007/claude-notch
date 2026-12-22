@@ -726,6 +726,42 @@ if __name__ == "__main__":
 
 
 @unittest.skipUnless(HAVE_QT, "needs PySide6")
+class HooksSwitchSettingsTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.app = QApplication.instance() or QApplication([])
+
+    def test_the_row_says_so_and_reinstall_fixes_it(self):
+        import json
+        import os
+        import tempfile
+        from unittest import mock
+        from claudenotch import hooks
+        from claudenotch.settings import Store
+        from claudenotch_win import settings_window
+        with tempfile.TemporaryDirectory() as d, mock.patch.dict(
+                os.environ, {"CLAUDE_CONFIG_DIR": d, "HOME": d, "APPDATA": d, "USERPROFILE": d}):
+            hooks.install()
+            path = hooks.settings_path()
+            with open(path, encoding="utf-8") as f:
+                data = json.load(f)
+            with open(path, "w", encoding="utf-8") as f:
+                json.dump(dict(data, disableAllHooks=True), f)
+            w = settings_window.SettingsWindow(AppState(persist=False), Store(persist=False), None, None)
+            try:
+                w.refresh()
+                self.assertIn("switched off", w.hooks_row.subtitle.text())
+                w.install_btn.click()
+                self.app.processEvents()
+                self.assertNotIn("switched off", w.hooks_row.subtitle.text())
+                with open(path, encoding="utf-8") as f:
+                    self.assertNotIn("disableAllHooks", json.load(f))
+            finally:
+                w.close()
+                w.deleteLater()
+                self.app.processEvents()
+
+
 class StepAsideSettingsTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
