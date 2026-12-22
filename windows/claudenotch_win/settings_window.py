@@ -1349,7 +1349,8 @@ class SettingsWindow(QWidget):
         self.auto_summary.setText(f"{scope_title}. Destructive commands: {danger_title.lower()}.")
         on = hooks.installed()
         self.hooks_row.subtitle.setText(f"{'Installed' if on else 'Not installed'} in "
-                                        f"{os.path.normpath(hooks.settings_path())}")
+                                        f"{os.path.normpath(hooks.settings_path())}"
+                                        + (hooksoff.note(hooksoff.current(hooks.settings_path())) if on else ""))
         try:
             wired = hooks.status_wired(hooks._load(), winstatus.command(winstatus.installed_path()))
         except hooks.UnreadableSettings:
