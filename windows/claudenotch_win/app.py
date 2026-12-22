@@ -3,6 +3,7 @@
     ClaudeNotch                    run the app (installs the hooks on first run)
     ClaudeNotch --install-hooks    wire Claude Code to the app, then exit
     ClaudeNotch --uninstall-hooks  take our hooks out of settings.json, then exit
+    ClaudeNotch --enable-hooks     remove disableAllHooks from settings.json, then exit
     ClaudeNotch --status           hooks installed? app running? where is the log?
     ClaudeNotch --settings         open Settings (in the running copy if there is one)
     ClaudeNotch --background       start quietly (start at login): no greeting
@@ -115,6 +116,8 @@ def parse_args(argv: list[str] | None) -> argparse.Namespace:
     ap = argparse.ArgumentParser(prog="ClaudeNotch", description="Claude Code prompts at the top of your screen.")
     ap.add_argument("--install-hooks", action="store_true", help="wire Claude Code to ClaudeNotch, then exit")
     ap.add_argument("--uninstall-hooks", action="store_true", help="remove ClaudeNotch's hooks, then exit")
+    ap.add_argument("--enable-hooks", action="store_true",
+                    help="remove disableAllHooks from your Claude Code settings, then exit")
     ap.add_argument("--status", action="store_true", help="say whether the hooks are wired and the app is up")
     ap.add_argument("--settings", action="store_true", help="open the Settings window")
     ap.add_argument("--background", action="store_true", help="start quietly, as at login")
@@ -144,7 +147,7 @@ def _attach_parent_console() -> None:
         pass
 
 
-_CLI_FLAGS = ("--install-hooks", "--uninstall-hooks", "--status", "--quit-running", "--quit", "--version",
+_CLI_FLAGS = ("--install-hooks", "--uninstall-hooks", "--enable-hooks", "--status", "--quit-running", "--quit", "--version",
               "--help", "-h", "--headless")
 
 
@@ -176,10 +179,23 @@ def main(argv: list[str] | None = None) -> int:
             say(str(e))
             return 1
         return 0
+    if args.enable_hooks:
+        from claudenotch import hooksoff
+        try:
+            hooksoff.turn_on(hooks.settings_path())
+        except ValueError as e:
+            say(str(e))
+            return 1
+        say(f"Hooks are allowed to run again in {hooks.settings_path()}")
+        return 0
     if args.status:
+        from claudenotch import hooksoff
         running = running_version()
         say(f"hooks: {'installed' if hooks.installed() else 'not installed'} ({hooks.settings_path()})")
         say(f"app:   {'running ' + running if running else 'not running'} (127.0.0.1:{hooks.PORT})")
+        off = hooksoff.warning(hooksoff.current(hooks.settings_path()), "ClaudeNotch")
+        if off:
+            say(f"warn:  {off}")
         say(f"log:   {paths.log_path()}")
         return 0
 
