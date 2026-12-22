@@ -117,3 +117,123 @@ def tokens(command: str) -> list:
         i += 1
     flush()
     return out
+
+
+def paths(command: str, cwd: str, home: str | None = None) -> list[str]:
+    """The targets of every recursive rm, in order, without repeats. ``~`` is
+    the home folder; a relative path in an unknown folder is ``…/name``."""
+    home = (home if home is not None else os.path.expanduser("~")).replace("\\", "/")
+    found: list[str] = []
+    _scan(command, cwd.replace("\\", "/") or None, home, 0, found)
+    return found
+
+
+def _scan(command: str, base: str | None, home: str, depth: int, found: list[str]) -> None:
+    outer: list[str | None] = []
+    words: list[Word] = []
+
+    def run(base):
+        at = _command_index(words)
+        if at is None:
+            return base
+        name = words[at].text.rsplit("/", 1)[-1]
+        args = words[at + 1:]
+        if name in ("cd", "pushd"):
+            to = next((a for a in args if not a.text.startswith("-") or a.text == "-"), None)
+            if to is None:
+                return home
+            return None if to.text == "-" else _absolute(to, base, home)
+        if name == "rm":
+            for p in _targets(args, base, home):
+                if p not in found:
+                    found.append(p)
+        elif name in _SHELLS and depth < 2:
+            for k, a in enumerate(args[:-1]):
+                if a.text.startswith("-") and not a.text.startswith("--") and a.text.endswith("c"):
+                    _scan(args[k + 1].text, base, home, depth + 1, found)
+                    break
+        return base
+
+    for tok in tokens(command) + [END]:
+        if isinstance(tok, Word):
+            words.append(tok)
+            continue
+        base = run(base)
+        words.clear()
+        if tok == OPEN:
+            outer.append(base)
+        elif tok == CLOSE and outer:
+            base = outer.pop()
+
+
+def _command_index(words: list[Word]) -> int | None:
+    """Where the real command starts, past `sudo -u me`, `FOO=1` and the like."""
+    i, after_prefix = 0, False
+    while i < len(words):
+        t = words[i].text
+        if t in _PREFIXES:
+            after_prefix = True
+            i += 1
+        elif after_prefix and t.startswith("-"):
+            i += 2 if t in _OPTIONS_WITH_VALUE else 1
+        elif re.match(r"[A-Za-z_]\w*=", t):
+            i += 1
+        else:
+            return i
+    return None
+
+
+def _targets(args: list[Word], base: str | None, home: str) -> list[str]:
+    recursive = options_ended = False
+    operands = []
+    for a in args:
+        if not options_ended and a.text == "--":
+            options_ended = True
+        elif not options_ended and a.text.startswith("-") and len(a.text) > 1:
+            if a.text == "--recursive" or (not a.text.startswith("--") and re.search("[rR]", a.text)):
+                recursive = True
+        elif a.text:
+            operands.append(a)
+    if not recursive:
+        return []
+    out = []
+    for w in operands:
+        full = _absolute(w, base, home)
+        out.append(_short(full, home) if full is not None else w.text if w.dynamic else "…/" + w.text)
+    return out
+
+
+def _absolute(w: Word, base: str | None, home: str) -> str | None:
+    """The word as an absolute path, or None when only the shell could say."""
+    t, dynamic = w.text, w.dynamic
+    for v in ("${HOME}", "$HOME"):
+        if dynamic and (t == v or t.startswith(v + "/")):
+            t = home + t[len(v):]
+            dynamic = "$" in t or "`" in t
+    if dynamic:
+        return None
+    if w.tilde:
+        if t != "~" and not t.startswith("~/"):
+            return None     # ~someone
+        t = home + t[1:]
+    if t.startswith("/") or _DRIVE.match(t):
+        return _normalized(t)
+    return None if base is None else _normalized(base + "/" + t)
+
+
+def _normalized(path: str) -> str:
+    """``.`` and ``..`` resolved by name alone, no disk access."""
+    drive, rest = (path[:2], path[2:]) if _DRIVE.match(path) else ("", path)
+    parts: list[str] = []
+    for p in rest.split("/"):
+        if p == "..":
+            del parts[-1:]
+        elif p not in ("", "."):
+            parts.append(p)
+    return drive + "/" + "/".join(parts)
+
+
+def _short(path: str, home: str) -> str:
+    if path == home:
+        return "~"
+    return "~" + path[len(home):] if path.startswith(home + "/") else path
