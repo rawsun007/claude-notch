@@ -795,6 +795,15 @@
 /* Settings row: mean spend per completed day */
 "Daily average" = "Daily average";
 
+/* Danger banner line. %@ is the full path a recursive rm would delete */
+"Deletes %@" = "Deletes %@";
+
+/* Danger banner line: rm on the root folder */
+"Deletes / (the whole disk)" = "Deletes / (the whole disk)";
+
+/* Danger banner line: rm on the home folder */
+"Deletes ~ (your whole home folder)" = "Deletes ~ (your whole home folder)";
+
 /* Auto-Approve setup sheet explanation */
 "Deleting files, sudo, force pushes and the like: the ones that get the red card." = "Deleting files, sudo, force pushes and the like: the ones that get the red card.";
 
@@ -2225,6 +2234,9 @@
 
 /* Hint next to Always Allow. %d is how many times this exact command was approved before */
 "allowed %d times" = "allowed %d times";
+
+/* Danger banner line: further paths a recursive rm would delete */
+"and %d more" = "and %d more";
 
 /* Hint under the auto-allowed card */
 "click to dismiss" = "click to dismiss";
