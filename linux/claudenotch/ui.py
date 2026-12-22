@@ -222,7 +222,7 @@ class NotchWindow(Gtk.Window):
             key = ("question", card.id, len(questions))
             build = lambda: self._question_card(card, len(questions) - 1)  # noqa: E731
         elif self.hovering and self._setting("hover_sessions"):
-            key = ("sessions", tuple((s.id, s.status, s.last_prompt, s.agents) for s in sessions))
+            key = ("sessions", tuple((s.id, s.status, s.last_prompt, s.attachments, s.agents) for s in sessions))
             build = lambda: self._session_list(sessions)  # noqa: E731
         elif toasts:
             t = toasts[-1]
@@ -292,8 +292,10 @@ class NotchWindow(Gtk.Window):
                 note += f" · {s.agents} agent{'s' if s.agents != 1 else ''}"
             row.pack_end(_label(note, "muted"), False, False, 0)
             v.pack_start(row, False, False, 0)
-            if s.last_prompt:
-                v.pack_start(_label(s.last_prompt, "muted", max_chars=60), False, False, 0)
+            prompt = " · ".join(x for x in (s.last_prompt[:60 - len(s.attachments)] if s.attachments else s.last_prompt,
+                                            s.attachments) if x)
+            if prompt:
+                v.pack_start(_label(prompt, "muted", max_chars=64), False, False, 0)
         return self._frame(v, 380)
 
     def _toast(self, t) -> Gtk.Widget:
