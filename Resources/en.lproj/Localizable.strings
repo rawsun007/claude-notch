@@ -1023,6 +1023,9 @@
 /* Settings row label for hook delivery health */
 "Hooks" = "Hooks";
 
+/* Settings row: the user's own disableAllHooks setting is on */
+"Hooks are switched off in your Claude Code settings (disableAllHooks), so no cards can appear here. Turning them back on also brings back your other hooks and status line." = "Hooks are switched off in your Claude Code settings (disableAllHooks), so no cards can appear here. Turning them back on also brings back your other hooks and status line.";
+
 /* Button opening Anthropic's help page about usage credits */
 "How credits work" = "How credits work";
 
@@ -1998,6 +2001,9 @@
 /* Onboarding button: switch auto-approval on */
 "Turn On" = "Turn On";
 
+/* Settings button: removes disableAllHooks from the user's Claude Code settings */
+"Turn hooks back on" = "Turn hooks back on";
+
 /* Button: stop enforcing the spending cap */
 "Turn off" = "Turn off";
 
@@ -2180,6 +2186,9 @@
 
 /* Card title when managed settings carry compliance labels but no notice text */
 "Your organisation has labelled these sessions" = "Your organisation has labelled these sessions";
+
+/* Settings row: disableAllHooks is on in managed settings */
+"Your organization has switched hooks off in Claude Code (disableAllHooks), so no cards can appear here. Only an administrator can change that." = "Your organization has switched hooks off in Claude Code (disableAllHooks), so no cards can appear here. Only an administrator can change that.";
 
 /* Money page; %@ is e.g. $271.40 of $500.00 this month */
 "Your organization's spend limit: %@." = "Your organization's spend limit: %@.";
