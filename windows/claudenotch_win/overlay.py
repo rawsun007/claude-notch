@@ -429,7 +429,7 @@ class Overlay(QWidget):
                 waiting[c.cwd] = min(waiting.get(c.cwd, c.created), c.created)
             # The list shows only with two or more sessions, as on the Mac.
             rows = cardmodel.session_rows(sessions, branches, waiting, time.monotonic())                 if len(sessions) >= 2 else []
-            key = (v, tuple((s.id, s.status, s.last_prompt, s.agents, s.model, s.effort, s.context_pct,
+            key = (v, tuple((s.id, s.status, s.last_prompt, s.attachments, s.agents, s.model, s.effort, s.context_pct,
                              s.context_tokens, s.context_window, s.cost_usd, s.worktree, s.activity, s.activity_started, s.task_progress,
                              s.permission_mode, len(s.edited_files)) for s in sessions),
                    tuple(branches.items()), tuple(r.waiting for r in rows), self.position)
