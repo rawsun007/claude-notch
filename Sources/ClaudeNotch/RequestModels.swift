@@ -296,6 +296,8 @@ final class PermissionRequest: Identifiable, Equatable {
 
     /// Seconds until it expires, floored at zero.
     var secondsLeft: TimeInterval { max(0, expiresAt.timeIntervalSinceNow) }
+    /// What a recursive rm in this command would delete, ready to show.
+    var deleteLines: [String] = []
     let dangerReasons: [String]       // empty unless command matched a danger pattern
     // `reason` is an optional note (used for "deny with a reason"): the hook
     // forwards it to Claude as the permissionDecisionReason so it knows what to
