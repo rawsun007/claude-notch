@@ -21,7 +21,7 @@ from PySide6.QtGui import QDesktopServices, QIcon, QKeySequence
 from PySide6.QtWidgets import (QButtonGroup, QComboBox, QDialog, QHBoxLayout, QKeySequenceEdit, QRadioButton, QScrollArea,
                                QStackedWidget, QVBoxLayout, QWidget)
 
-from claudenotch import autoapprove, hooks
+from claudenotch import autoapprove, hooks, hooksoff
 
 from . import __version__, autostart, hello, ownerauth, paths, winstatus
 from . import settingscharts as charts
@@ -352,7 +352,8 @@ class SettingsWindow(QWidget):
         buttons = QHBoxLayout()
         buttons.setContentsMargins(14, 6, 14, 8)
         self.install_btn = kit.PushButton(self.t, "Install hooks", primary=True)
-        self.install_btn.clicked.connect(lambda: self._hooks(winstatus.install_hooks))
+        self.install_btn.clicked.connect(lambda: self._hooks(
+            lambda: hooksoff.install_and_turn_on(winstatus.install_hooks)))
         self.remove_btn = kit.PushButton(self.t, "Remove hooks", destructive=True)
         self.remove_btn.clicked.connect(lambda: self._hooks(hooks.uninstall))
         folder = kit.PushButton(self.t, "Open Claude Code settings folder")
