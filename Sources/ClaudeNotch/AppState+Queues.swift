@@ -221,6 +221,7 @@ extension AppState {
                 }
             )
             newReq.groupCount = last.groupCount + 1
+            newReq.deleteLines = last.deleteLines
             newReq.originalDetail = last.originalDetail ?? last.detail
             permissionQueue[permissionQueue.count - 1] = newReq
             // Re-point the native notification at the merged request so its
