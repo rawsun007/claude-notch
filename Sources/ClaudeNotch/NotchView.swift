@@ -502,7 +502,7 @@ struct NotchView: View {
                 // It never drops below the 30pt pet badge it can carry plus
                 // that padding: with one reason the text is shorter than the
                 // pet, and the pet sets the height.
-                let text = 28 + CGFloat(req.dangerReasons.count) * 14
+                let text = 28 + CGFloat(req.dangerReasons.count + req.deleteLines.count) * 14
                 visible += max(text, 30 + 14) + 8 // +8 gap
             }
             if req.budgetBlock != nil {
