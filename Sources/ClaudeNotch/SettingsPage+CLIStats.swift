@@ -51,6 +51,21 @@ extension SettingsView {
         return short.prefix(1).uppercased() + short.dropFirst()
     }
 
+    /// The lifetime token figure. A file from before 2.1.354 overstates it, so
+    /// it is given as a ceiling rather than as a fact.
+    static func lifetimeTokens(_ s: ClaudeStatsCache.Stats) -> String {
+        let n = compactTokens(s.totalTokens)
+        guard !s.countsEachResponseOnce, s.totalTokens > 0 else { return n }
+        return String(format: L("under %@", comment: "Stat value: an overstated token total, shown as a ceiling. %@ is a count such as 20.1b"), n)
+    }
+
+    /// Why the token figures are too high and how to correct them, or nil when
+    /// they are right.
+    static func tokenCountNote(_ s: ClaudeStatsCache.Stats) -> String? {
+        guard !s.countsEachResponseOnce, s.totalTokens > 0 else { return nil }
+        return L("Token counts here are two to three times too high: before version 2.1.354, Claude Code counted some responses more than once. To correct them, update Claude Code, run /usage and open its Stats tab, then come back to this page.", comment: "Settings note: the CLI's stats file was written before a counting fix")
+    }
+
     @ViewBuilder
     var cliLifetimeStats: some View {
         if let s = cliStats, s.totalSessions > 0 {
