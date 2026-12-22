@@ -78,7 +78,4 @@ def apply(claude_dir: str) -> None:
         if current is None:
             raise ValueError(f"{path} is not valid JSON, so ClaudeNotch left it alone.")
     os.makedirs(claude_dir, exist_ok=True)
-    tmp = path + ".claudenotch.tmp"
-    with open(tmp, "w", encoding="utf-8") as f:
-        f.write(json.dumps(allowing_hook(current), indent=2, sort_keys=True) + "\n")
-    fsutil.replace(tmp, path)
+    fsutil.write_private(path, json.dumps(allowing_hook(current), indent=2, sort_keys=True) + "\n")
