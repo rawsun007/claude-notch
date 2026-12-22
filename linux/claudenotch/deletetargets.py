@@ -237,3 +237,16 @@ def _short(path: str, home: str) -> str:
     if path == home:
         return "~"
     return "~" + path[len(home):] if path.startswith(home + "/") else path
+
+
+def lines(tool: str, tool_input: dict, cwd: str, home: str | None = None) -> list[str]:
+    """What a card shows: "Deletes ~/app/build", at most three, then how many
+    were left out. The caller redacts."""
+    if tool != "Bash":
+        return []
+    found = paths(str(tool_input.get("command") or ""), cwd, home)
+    named = {"/": "/ (the whole disk)", "~": "~ (your whole home folder)"}
+    out = [f"Deletes {named.get(p, p)}" for p in found[:MAX_LINES]]
+    if len(found) > MAX_LINES:
+        out.append(f"and {len(found) - MAX_LINES} more")
+    return out
