@@ -321,6 +321,8 @@ class NotchWindow(Gtk.Window):
             d.pack_start(_label("Careful: this can do real damage", "title"), False, False, 0)
             for r in card.dangers:
                 d.pack_start(_label(f"• {r}", wrap=True, max_chars=80), False, False, 0)
+            for x in card.deletes:
+                d.pack_start(_label(x, "title", mono=True, wrap=True, max_chars=80), False, False, 0)
             v.pack_start(d, False, False, 0)
 
         if card.old or card.new:
