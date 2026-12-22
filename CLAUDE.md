@@ -20,9 +20,10 @@ detail in the file before relying on it.
   bugs already fixed were reported and re-argued against it.
 - **`swift build`**: fast compile check of the app target. It does NOT compile
   the test target, so strict-concurrency errors in test code only surface on CI.
-- **CI is the test authority** (`.github/workflows/ci.yml`, Swift 6.2). Local
-  `swift test` fails (Command Line Tools ship no XCTest). Verify with
-  `gh run list`.
+- **CI is the test authority** (`.github/workflows/ci.yml`, Swift 6.2). With
+  Xcode installed, **`tools/test.sh`** runs the same tests locally in a throwaway
+  home. Never a bare `swift test`: it reads and overwrites the real
+  `~/.claudenotch/state.json`. Verify with `gh run list`.
 - **`tools/release.sh <ver>`**: bumps version, builds DMG, publishes the GitHub
   release, points the Homebrew tap at it, reinstalls locally. After it: add the
   release to the website changelog (separate repo,
