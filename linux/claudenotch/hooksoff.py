@@ -49,10 +49,7 @@ def turn_on(settings_path: str) -> None:
         raise ValueError(f"{settings_path} is not valid JSON, so ClaudeNotch left it alone.")
     if data.pop(KEY, None) is None:
         return
-    tmp = settings_path + ".claudenotch.tmp"
-    with open(tmp, "w", encoding="utf-8") as f:
-        f.write(json.dumps(data, indent=2) + "\n")
-    fsutil.replace(tmp, settings_path)
+    fsutil.write_private(settings_path, json.dumps(data, indent=2) + "\n")
 
 
 def note(src: str | None) -> str:
