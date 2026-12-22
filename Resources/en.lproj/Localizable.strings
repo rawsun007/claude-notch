@@ -120,11 +120,17 @@
 /* Skill trash entry. %d days */
 "%d days left" = "%d days left";
 
+/* Prompt attachments: number of documents */
+"%d documents" = "%d documents";
+
 /* Badge: how many files were edited this session */
 "%d files" = "%d files";
 
 /* Duration in hours */
 "%d hours" = "%d hours";
+
+/* Prompt attachments: number of images */
+"%d images" = "%d images";
 
 /* Part of the sandbox badge tooltip. %d is a count */
 "%d masked credentials" = "%d masked credentials";
@@ -174,11 +180,17 @@
 /* Duration: exactly one day */
 "1 day" = "1 day";
 
+/* Prompt attachments: exactly one document */
+"1 document" = "1 document";
+
 /* Badge: exactly one file was edited this session */
 "1 file" = "1 file";
 
 /* Duration: exactly one hour */
 "1 hour" = "1 hour";
+
+/* Prompt attachments: exactly one image */
+"1 image" = "1 image";
 
 /* Duration: exactly one minute */
 "1 minute" = "1 minute";
@@ -1664,6 +1676,9 @@
 
 /* Tooltip on the background agent Reply button */
 "Send this background agent a message" = "Send this background agent a message";
+
+/* Tooltip on the attachments of a session's prompt */
+"Sent with the prompt this session is working on" = "Sent with the prompt this session is working on";
 
 /* Settings page title */
 "Session" = "Session";
