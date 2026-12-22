@@ -28,12 +28,14 @@ enum DemoCards {
     /// detector, so this demo also proves the detector still fires.
     static func dangerous() -> PermissionRequest {
         let command = "rm -rf /tmp/cache && sudo chmod -R 777 /Library/LaunchAgents"
-        return PermissionRequest(
+        let req = PermissionRequest(
             kind: .toolUse, title: "Run shell command", detail: command,
             toolName: "Bash", source: source, cwd: NSHomeDirectory(),
             dangerReasons: ToolPreviewParser.dangerReasons(for: "Bash",
                                                            input: ["command": command]),
             resolver: { _, _ in })
+        req.deleteLines = DeleteTargets.lines(for: "Bash", input: ["command": command], cwd: NSHomeDirectory())
+        return req
     }
 
     /// Exercises the diff preview, red old lines above green new ones.
