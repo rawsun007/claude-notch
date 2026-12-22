@@ -232,6 +232,11 @@ back as the response.
   reports (no network). **TurnGate.swift**: late-hook gating per turn.
 - **ToolPreviewParser.swift**: tool-call preview + danger detection (Touch ID
   gate). **AppDelegate.swift** / **main.swift**: app entry (menu-bar accessory).
+- **DeleteTargets.swift**: the full paths a recursive `rm` would delete, for
+  the red banner. Follows `cd`, subshells, `sudo` and `bash -c`; what only the
+  shell knows is shown as written. Display only, never a danger rule. Each
+  line is budgeted in the card's height. Python twin
+  `linux/claudenotch/deletetargets.py`, tested with the same table.
 
 ## Linux edition (`linux/`)
 
