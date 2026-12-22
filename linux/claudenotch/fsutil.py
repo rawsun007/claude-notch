@@ -25,3 +25,13 @@ def replace(src: str, dst: str, tries: int = REPLACE_TRIES, pause: float = REPLA
             if attempt == tries - 1:
                 raise
             time.sleep(pause)
+
+
+def write_private(path: str, text: str) -> None:
+    """Replace a file in one step, readable by its owner only from the moment
+    it exists: settings.json can carry API keys in its `env`."""
+    tmp = path + ".claudenotch.tmp"
+    fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    with os.fdopen(fd, "w", encoding="utf-8") as f:
+        f.write(text)
+    replace(tmp, path)
