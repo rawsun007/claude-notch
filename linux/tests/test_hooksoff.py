@@ -39,6 +39,18 @@ class Fix(unittest.TestCase):
             self.assertEqual(list(json.load(f).items()), [("model", "opus"), ("hooks", {"Stop": []})])
         self.assertEqual(os.listdir(self.dir.name), ["settings.json"])
 
+    @unittest.skipIf(os.name == "nt", "POSIX file modes")
+    def test_a_private_file_stays_private(self):
+        self.write('{"disableAllHooks": true}')
+        os.chmod(self.path, 0o600)
+        ho.turn_on(self.path)
+        self.assertEqual(os.stat(self.path).st_mode & 0o777, 0o600)
+
+    def test_the_install_button_clears_the_switch(self):
+        self.write('{"disableAllHooks": true, "model": "opus"}')
+        self.assertEqual(ho.install_and_turn_on(lambda: self.path), self.path)
+        self.assertIsNone(ho.current(self.path, self.none))
+
     def test_a_broken_or_missing_file_is_left_alone(self):
         ho.turn_on(self.path)
         self.assertFalse(os.path.exists(self.path))
@@ -50,6 +62,11 @@ class Fix(unittest.TestCase):
 
 
 class Warning(unittest.TestCase):
+    def test_the_settings_note(self):
+        self.assertEqual(ho.note(None), "")
+        self.assertIn("Reinstall", ho.note(ho.USER))
+        self.assertNotIn("Reinstall", ho.note(ho.ORGANIZATION))
+
     def test_each_source_says_what_can_be_done(self):
         self.assertIsNone(ho.warning(None, "claudenotch"))
         self.assertIn("claudenotch --enable-hooks", ho.warning(ho.USER, "claudenotch"))
