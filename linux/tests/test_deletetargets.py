@@ -79,7 +79,8 @@ class Lines(unittest.TestCase):
         self.assertEqual(lines("rm -rf x", "Write"), [])
 
     def test_the_card_carries_them(self):
-        card = PermissionCard("Bash", {"command": "cd web && rm -rf dist"}, "/srv/app")
+        card = PermissionCard(tool="Bash", tool_input={"command": "cd web && rm -rf dist"}, cwd="/srv/app",
+                              kind="permission", resolve=lambda *a: None)
         self.assertEqual(card.deletes, ["Deletes /srv/app/web/dist"])
 
 
