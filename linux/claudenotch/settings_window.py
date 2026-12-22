@@ -244,7 +244,8 @@ class SettingsWindow(Gtk.Window):
             self.switches["notify_dangerous_only"].set_sensitive(not v.desktop_notifications)
         on = hooks.installed()
         self.hooks_status.set_markup(
-            f"{'<b>Installed</b>' if on else '<b>Not installed</b>'} in {GLib_escape(hooks.settings_path())}")
+            f"{'<b>Installed</b>' if on else '<b>Not installed</b>'} in {GLib_escape(hooks.settings_path())}"
+            + GLib_escape(hooksoff.note(hooksoff.current(hooks.settings_path())) if on else ""))
         self.install_btn.set_label("Reinstall hooks" if on else "Install hooks")
         self.remove_btn.set_sensitive(on)
 
