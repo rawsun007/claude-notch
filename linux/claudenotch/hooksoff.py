@@ -55,6 +55,15 @@ def turn_on(settings_path: str) -> None:
     fsutil.replace(tmp, settings_path)
 
 
+def note(src: str | None) -> str:
+    """What Settings adds after "Installed", empty when hooks run."""
+    if src == ORGANIZATION:
+        return " but switched off by your organization (disableAllHooks), so no cards can appear."
+    if src == USER:
+        return " but switched off (disableAllHooks), so no cards can appear. Reinstall hooks to turn them back on."
+    return ""
+
+
 def warning(src: str | None, command: str) -> str | None:
     """The line `--status` prints, or None when hooks are allowed to run."""
     if src == ORGANIZATION:
