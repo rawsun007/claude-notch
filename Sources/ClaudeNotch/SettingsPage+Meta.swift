@@ -159,6 +159,7 @@ extension SettingsView {
         TimelineView(.periodic(from: .now, by: 5)) { _ in
             let health = HookHealth.state(serverHealthy: state.serverStatus.isHealthy,
                                           installed: HookInstaller.isInstalled,
+                                          switchedOff: HooksSwitch.current(),
                                           lastHookAt: state.lastHookAt)
             HStack(alignment: .top, spacing: 10) {
                 Image(systemName: HookHealth.isProblem(health)
@@ -170,13 +171,20 @@ extension SettingsView {
                     Text(HookHealth.summary(health))
                         .font(.caption).foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
+                    if health == .switchedOff(.user) {
+                        Button(L("Turn hooks back on", comment: "Settings button: removes disableAllHooks from the user's Claude Code settings")) {
+                            do { try HooksSwitch.turnOn() }
+                            catch { NSWorkspace.shared.selectFile(SkillSettings.userSettingsPath, inFileViewerRootedAtPath: "") }
+                        }
+                        .padding(.top, 4)
+                    }
                 }
                 Spacer(minLength: 0)
             }
             // The same insets as every other card on the page; without the
             // horizontal one the icon sat against the card's left edge.
             .padding(.vertical, 10).padding(.horizontal, 14)
-            .accessibilityElement(children: .combine)
+            .accessibilityElement(children: .contain)
         }
     }
 
