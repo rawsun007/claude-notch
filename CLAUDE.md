@@ -191,6 +191,12 @@ back as the response.
   model only fills a gap, the window always wins. Python twin
   `protocol.session_facts` + `AppState.note_session_facts`, which never
   creates a session).
+- **HooksSwitch.swift**: finds `disableAllHooks` in Claude Code's settings,
+  which silences the notch without an error. **HookHealth** reports it and
+  Settings offers to turn hooks back on. Python twin
+  `linux/claudenotch/hooksoff.py` (`--enable-hooks`, and a `--status` line).
+  Settings files are rewritten with their permissions kept
+  (`fsutil.write_private`).
 - **PromptCacheState.swift**: a session's prompt-cache state, forwarded from the
   status line's `prompt_cache` (CLI 2.1.251+). Decides when the notch says
   anything: only when the cache is cold or about to be AND a rebuild cost is
