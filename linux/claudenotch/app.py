@@ -17,7 +17,7 @@ import subprocess
 import sys
 import urllib.request
 
-from . import __version__, hooks, sandboxhost
+from . import __version__, hooks, hooksoff, sandboxhost
 
 
 def _choose_backend() -> None:
@@ -216,6 +216,8 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--status", action="store_true")
     ap.add_argument("--allow-hook-sandbox", action="store_true",
                     help="add 127.0.0.1 to the Claude Code sandbox's allowed domains")
+    ap.add_argument("--enable-hooks", action="store_true",
+                    help="remove disableAllHooks from your Claude Code settings")
     ap.add_argument("--headless", action="store_true", help="run the hook server without a window")
     ap.add_argument("--no-install", action="store_true", help="do not install the hooks on start")
     ap.add_argument("--settings", action="store_true", help="open the Settings window")
@@ -233,9 +235,20 @@ def main(argv: list[str] | None = None) -> int:
         sandboxhost.apply(hooks.claude_dir())
         print(f"127.0.0.1 is now an allowed sandbox domain in {hooks.settings_path()}")
         return 0
+    if args.enable_hooks:
+        try:
+            hooksoff.turn_on(hooks.settings_path())
+        except ValueError as e:
+            print(e)
+            return 1
+        print(f"Hooks are allowed to run again in {hooks.settings_path()}")
+        return 0
     if args.status:
         print(f"hooks: {'installed' if hooks.installed() else 'not installed'} ({hooks.settings_path()})")
         print(f"app:   {'running' if _is_running() else 'not running'} (127.0.0.1:{hooks.PORT})")
+        off = hooksoff.warning(hooksoff.current(hooks.settings_path()), "claudenotch")
+        if off:
+            print(f"warn:  {off}")
         if sandboxhost.blocked(sandboxhost.settings_files(hooks.claude_dir())):
             print("warn:  the sandbox and a proxy are on, and 127.0.0.1 is not an allowed sandbox domain, "
                   "so hooks may not arrive. Fix: claudenotch --allow-hook-sandbox")
