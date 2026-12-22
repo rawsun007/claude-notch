@@ -2071,17 +2071,17 @@ struct SettingsView: View {
     /// renders as two identical headings on the About page.
     static let whatsNew: [ChangeGroup] = [
         ChangeGroup(kind: .added, items: [
-        "A warning in Settings when your sandbox and a proxy would block ClaudeNotch's hooks, with a button that fixes it. Claude Code 2.1.339 needs 127.0.0.1 in the sandbox's allowed domains.",
-        "A BUILT-IN MCP badge on a card whose tool comes from one of Claude Desktop's own MCP servers, which can run commands or control the computer.",
-        "A card that asks to reach a new network host is titled \"Allow network access\" and shows the host.",
+        "The red card for a recursive rm names the full path it would delete, worked out from the session's folder and any cd in the command.",
+        "Settings says when hooks are switched off in Claude Code (disableAllHooks), which stops every card, and turns them back on in one click.",
+        "A paperclip on a session's row shows how many images and documents came with its current prompt.",
+        "Settings says when Claude Code's lifetime token count is too high, and how to correct it. Versions before 2.1.354 counted some responses more than once.",
         ]),
         ChangeGroup(kind: .changed, items: [
-        "A card whose prompt you answered on your phone or in the terminal now goes away by itself, quietly, instead of waiting out its window with buttons that do nothing.",
-        "A stale card tells you what to do when the terminal will not take your answer: send, clear or stash the unsent message first.",
-        "\"Waiting for your input\" no longer shows while a background agent is still working.",
+        "Tools on Claude Desktop's built-in MCP servers that run commands, write or delete get the red card, even with an Always Allow rule.",
+        "A session without ClaudeNotch's status line shows its model and context window from the first tool call.",
         ]),
         ChangeGroup(kind: .fixed, items: [
-        "The finished card no longer shows the previous turn's reply when a turn ended without any text. A turn you stopped keeps the reply it had written.",
+        "The effort level shown when a session starts is the one saved for its model, as Claude Code now stores it.",
         ]),
     ]
 }
