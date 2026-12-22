@@ -945,7 +945,7 @@ class RoundedBox(QWidget):
             p.drawPath(path)
 
 
-def danger_banner(reasons: list[str], pet: bool = False) -> QWidget:
+def danger_banner(reasons: list[str], pet: bool = False, deletes: list[str] = ()) -> QWidget:
     """DangerBanner: red 14 % fill, red 35 % 1 pt stroke, 8 pt corners,
     10 x 7 padding. An 11 pt bold triangle, "This command is destructive"
     at 11 pt semibold, and a bullet per reason at 10 pt, wrapping."""
@@ -965,6 +965,11 @@ def danger_banner(reasons: list[str], pet: bool = False) -> QWidget:
     col.addWidget(Text("This command is destructive", 11, "semibold", ms.RED, 0.95))
     for reason in reasons:
         col.addWidget(wrap_label("• " + reason, 10, "regular", ms.RED, 0.85))
+    for line in deletes:
+        # Middle-cut, one line: both ends of a path are what makes it wrong.
+        lbl = Text(notchgeom.elide(line, 84), 10, "semibold", ms.WHITE, 0.9)
+        lbl.setToolTip(line)
+        col.addWidget(lbl)
     row.addLayout(col, 1)
     if pet:
         # The pet peers at the command, shaking, a startled "!": a second
@@ -975,7 +980,7 @@ def danger_banner(reasons: list[str], pet: bool = False) -> QWidget:
         holder.addWidget(badge)
         holder.addStretch(1)
         row.addLayout(holder)
-    box.setAccessibleName(" ".join(["This command is destructive."] + list(reasons)))
+    box.setAccessibleName(" ".join(["This command is destructive."] + list(reasons) + list(deletes)))
     return box
 
 
