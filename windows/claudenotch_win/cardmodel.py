@@ -510,6 +510,7 @@ class SessionRow:
     worktree_short: str = ""
     waiting: str = ""            # "⏳ 3m" while a card of its own is unanswered
     agents: int = 0
+    attachments: str = ""        # "2 images", sent with the current prompt
     status: str = ""
     meter: IdleMeter | None = None
 
@@ -539,6 +540,7 @@ def session_rows(sessions, branches: dict | None = None, waiting_since: dict | N
             worktree_short=notchgeom.elide(getattr(s, "worktree", "") or "", 14),
             waiting=f"⏳ {notchgeom.wait_elapsed(now - since)}" if since is not None else "",
             agents=s.agents,
+            attachments=getattr(s, "attachments", ""),
             status=s.status or "ready",
             meter=idle_meter(s, branch) if has_meter else None,
         ))
