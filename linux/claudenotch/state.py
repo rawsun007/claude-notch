@@ -23,7 +23,7 @@ from typing import Callable
 
 from . import fsutil, protocol
 from .danger import danger_reasons
-from . import mcpdanger
+from . import deletetargets, mcpdanger
 from . import modelswitch, transcript, worktree
 from .redact import redact
 from .stats import StatsStore
@@ -80,6 +80,8 @@ class PermissionCard:
         mcp = mcpdanger.reason(self.builtin_mcp, self.tool)
         if mcp:
             self.dangers = self.dangers + [mcp]
+        # The full paths a recursive rm would delete, for the red banner.
+        self.deletes = [redact(x) for x in deletetargets.lines(self.tool, self.tool_input, self.cwd)]
         # What an always-allow rule is matched against: the raw text, never
         # the redacted one, or a rule for one command would match another.
         self.match_text = pv.detail
