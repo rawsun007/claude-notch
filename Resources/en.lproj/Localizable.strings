@@ -1965,6 +1965,9 @@
 /* Settings explanation */
 "Token counts from Codex rollouts. No dollar cost: gpt pricing isn't published, so a figure would be a guess." = "Token counts from Codex rollouts. No dollar cost: gpt pricing isn't published, so a figure would be a guess.";
 
+/* Settings note: the CLI's stats file was written before a counting fix */
+"Token counts here are two to three times too high: before version 2.1.354, Claude Code counted some responses more than once. To correct them, update Claude Code, run /usage and open its Stats tab, then come back to this page." = "Token counts here are two to three times too high: before version 2.1.354, Claude Code counted some responses more than once. To correct them, update Claude Code, run /usage and open its Stats tab, then come back to this page.";
+
 /* Banner title on a question card whose session stopped waiting */
 "Too late to answer here" = "Too late to answer here";
 
@@ -2285,6 +2288,9 @@
 
 /* Unit label after a token cap field */
 "tokens" = "tokens";
+
+/* Stat value: an overstated token total, shown as a ceiling. %@ is a count such as 20.1b */
+"under %@" = "under %@";
 
 /* Tokens, short. %@ is a number */
 "~%@ tok" = "~%@ tok";
