@@ -24,6 +24,8 @@ enum HookHealth {
         case quiet(lastHookAgo: TimeInterval)
         /// The hooks are not in settings.json at all.
         case notInstalled
+        /// `disableAllHooks` is on: installed, but Claude Code runs none of them.
+        case switchedOff(HooksSwitch.Source)
         /// The server itself is not listening. The worst case, and the one the
         /// menu bar already shouts about.
         case serverDown
@@ -35,9 +37,13 @@ enum HookHealth {
     static let quietAfter: TimeInterval = 6 * 3600
 
     nonisolated static func state(serverHealthy: Bool, installed: Bool,
+                                  switchedOff: HooksSwitch.Source? = nil,
                                   lastHookAt: Date?, now: Date = Date()) -> State {
         guard serverHealthy else { return .serverDown }
         guard installed else { return .notInstalled }
+        // Before the age of the last hook: one from a minute ago does not mean
+        // the next will come.
+        if let switchedOff { return .switchedOff(switchedOff) }
         guard let lastHookAt else { return .waiting }
         let ago = now.timeIntervalSince(lastHookAt)
         // A clock that jumped, or a hook stamped in the future: not evidence of
@@ -62,6 +68,12 @@ enum HookHealth {
         case .notInstalled:
             return L("The hooks are not in your Claude Code settings, so nothing will ever appear here. Run setup to put them back.",
                      comment: "Settings row: the hooks are not installed")
+        case .switchedOff(.user):
+            return L("Hooks are switched off in your Claude Code settings (disableAllHooks), so no cards can appear here. Turning them back on also brings back your other hooks and status line.",
+                     comment: "Settings row: the user's own disableAllHooks setting is on")
+        case .switchedOff(.organization):
+            return L("Your organization has switched hooks off in Claude Code (disableAllHooks), so no cards can appear here. Only an administrator can change that.",
+                     comment: "Settings row: disableAllHooks is on in managed settings")
         case .serverDown:
             return L("Not listening, so nothing can reach this app. See the menu bar.",
                      comment: "Settings row: the hook server is not running")
@@ -80,7 +92,7 @@ enum HookHealth {
     nonisolated static func isProblem(_ state: State) -> Bool {
         switch state {
         case .healthy, .waiting: return false
-        case .quiet, .notInstalled, .serverDown: return true
+        case .quiet, .notInstalled, .switchedOff, .serverDown: return true
         }
     }
 
