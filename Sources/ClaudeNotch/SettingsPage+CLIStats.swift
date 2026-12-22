@@ -82,7 +82,7 @@ extension SettingsView {
                     churnStat(L("Sessions", comment: "Stat label: how many sessions ever"),
                               "\(s.totalSessions)", .primary)
                     churnStat(L("Total tokens", comment: "Stat label: lifetime token count"),
-                              Self.compactTokens(s.totalTokens), .primary)
+                              Self.lifetimeTokens(s), s.countsEachResponseOnce ? .primary : .orange)
                     churnStat(L("Messages", comment: "Stat label: lifetime message count"),
                               Self.compactTokens(s.totalMessages), .primary)
                 }
@@ -99,6 +99,16 @@ extension SettingsView {
                                 ? L("1 day", comment: "Streak of exactly one day")
                                 : String(format: L("%d days", comment: "Streak length in days"), longestStreak),
                               .primary)
+                }
+
+                if let note = Self.tokenCountNote(s) {
+                    HStack(alignment: .top, spacing: 8) {
+                        Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.orange)
+                        Text(note)
+                            .font(.caption).foregroundStyle(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    .accessibilityElement(children: .combine)
                 }
 
                 VStack(alignment: .leading, spacing: 6) {
