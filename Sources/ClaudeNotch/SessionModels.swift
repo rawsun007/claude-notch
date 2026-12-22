@@ -180,6 +180,9 @@ struct LiveSession: Identifiable, Equatable {
     var promptCache = PromptCacheState()
     /// The reply streaming right now (MessageDisplay, opt-in): its tail, the
     /// message it belongs to, and when the last batch arrived.
+    /// "2 images", for the prompt this session is working on. Replaced by
+    /// every new prompt. See PromptAttachments.
+    var promptAttachments: String = ""
     var liveReply: String = ""
     var liveReplyMessageId: String = ""
     var liveReplyAt: Date? = nil
