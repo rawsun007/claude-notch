@@ -201,6 +201,10 @@ back as the response.
   prompt (`attachments` on UserPromptSubmit, 2.1.348+), shown until the
   session's next prompt. Counts only, never the file paths. Python twin
   `linux/claudenotch/attachments.py`.
+- **EffortSettings.swift**: the effort shown before the status line reports
+  the real one. Levels are saved per model (`modelSettings`, 2.1.251+); the
+  top-level `effortLevel` counts only for models before 5.5 (Fable: 5.2). An
+  alias such as `opus` has no version, so it reads "Auto", never a guess.
 - **PromptCacheState.swift**: a session's prompt-cache state, forwarded from the
   status line's `prompt_cache` (CLI 2.1.251+). Decides when the notch says
   anything: only when the cache is cold or about to be AND a rebuild cost is
