@@ -272,33 +272,6 @@ enum ClaudeUsageReader {
         return model
     }
 
-    /// Reads effort/thinking level from `~/.claude/settings.json`. Falls back
-    /// to "Auto" when the file is absent, unreadable, or has no effort key.
-    static func effortFromSettings() -> String {
-        let url = URL(fileURLWithPath: NSHomeDirectory())
-            .appendingPathComponent(".claude/settings.json")
-        guard let data = try? Data(contentsOf: url),
-              let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any]
-        else { return "Auto" }
-
-        // Direct "effort" / "effortLevel" string key (Claude Code uses both across versions)
-        if let effort = (obj["effort"] as? String) ?? (obj["effortLevel"] as? String), !effort.isEmpty {
-            return effort.prefix(1).uppercased() + effort.dropFirst()
-        }
-        // "thinking" dict with budget_tokens
-        if let thinking = obj["thinking"] as? [String: Any] {
-            if let budget = thinking["budget_tokens"] as? Int {
-                if budget <= 0    { return "Low" }
-                if budget >= 8000 { return "High" }
-                return "Normal"
-            }
-            if let type_ = thinking["type"] as? String, type_ == "disabled" {
-                return "Low"
-            }
-        }
-        return "Auto"
-    }
-
     /// Finds the most recently used model id by checking the newest transcript files.
     /// Read a transcript whole, refusing one that is absurdly large.
     ///
