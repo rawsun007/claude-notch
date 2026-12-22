@@ -61,12 +61,12 @@ final class EventServer {
         workQueue.async { [weak self] in
             guard let self else { return }
             let usage = ClaudeUsageReader.compute()
-            let effort = ClaudeUsageReader.effortFromSettings()
+            let settings = EffortSettings.load()
             Task { @MainActor [weak state = self.state] in
                 state?.noteTodayCost(usage.today.costUSD)
                 state?.noteRollingCosts(fiveHour: usage.fiveHour.costUSD,
                                         weekly: usage.week.costUSD)
-                state?.noteEffort(effort)
+                if let state { state.noteEffort(EffortSettings.level(in: settings, model: state.currentModel)) }
             }
         }
     }
