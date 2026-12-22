@@ -48,6 +48,19 @@ class CliTests(unittest.TestCase):
         self.assertIn("hooks: not installed", out)
         self.assertIn("app:   not running", out)
 
+    def test_switched_off_hooks_are_named_and_turned_back_on(self):
+        path = os.path.join(self.tmp.name, "settings.json")
+        with open(path, "w", encoding="utf-8") as f:
+            f.write('{"disableAllHooks": true, "model": "opus"}')
+        _, out = self.run_cli("--status")
+        self.assertIn("disableAllHooks", out)
+        code, _ = self.run_cli("--enable-hooks")
+        self.assertEqual(code, 0)
+        with open(path, encoding="utf-8") as f:
+            self.assertEqual(json.load(f), {"model": "opus"})
+        _, out = self.run_cli("--status")
+        self.assertNotIn("disableAllHooks", out)
+
     def test_quit_running_when_nothing_runs(self):
         code, out = self.run_cli("--quit-running")
         self.assertEqual(code, 0)
