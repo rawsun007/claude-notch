@@ -32,6 +32,16 @@ class Blocked(unittest.TestCase):
 
 
 class Fix(unittest.TestCase):
+    @unittest.skipIf(os.name == "nt", "POSIX file modes")
+    def test_a_private_settings_file_stays_private(self):
+        with tempfile.TemporaryDirectory() as d:
+            path = os.path.join(d, "settings.json")
+            with open(path, "w") as f:
+                f.write("{}")
+            os.chmod(path, 0o600)
+            sh.apply(d)
+            self.assertEqual(os.stat(path).st_mode & 0o777, 0o600)
+
     def test_adds_host_keeps_other_keys_and_is_idempotent(self):
         src = {"theme": "dark", "sandbox": {"enabled": True, "network": {"allowedDomains": ["a.com"], "strictAllowlist": True}}}
         out = sh.allowing_hook(src)
