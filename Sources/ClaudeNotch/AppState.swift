@@ -1001,7 +1001,7 @@ final class AppState: ObservableObject {
         // before the first hook fires, in both persistent and normal modes.
         let seededModel = ClaudeUsageReader.modelFromSettings()
         if !seededModel.isEmpty { self.currentModel = seededModel }
-        self.currentEffort = ClaudeUsageReader.effortFromSettings()
+        self.currentEffort = EffortSettings.level(in: EffortSettings.load(), model: self.currentModel)
 
         // What's New: first launch on a new version shows the highlights once.
         // A nil lastSeenVersion means fresh install — onboarding covers that.
