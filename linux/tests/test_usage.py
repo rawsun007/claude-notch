@@ -48,6 +48,60 @@ class ParseTests(unittest.TestCase):
         self.assertEqual(recs[0].tokens.total, 1500)
 
 
+class LedgerTests(unittest.TestCase):
+    TS = "2026-11-22T10:00:00Z"
+
+    def setUp(self):
+        self.dir = tempfile.TemporaryDirectory()
+        self.addCleanup(self.dir.cleanup)
+        self.path = os.path.join(self.dir.name, "s.jsonl")
+
+    def write(self, text, mode="w"):
+        with open(self.path, mode, encoding="utf-8", newline="") as f:
+            f.write(text)
+
+    def ids(self, ledger):
+        return [r.tokens.input for r in ledger.current()]
+
+    def test_a_refresh_reads_only_what_was_added(self):
+        self.write(json.dumps({"text": "x" * 2_000_000}) + "\n" + turn("a", self.TS, inp=1) + "\n")
+        ledger = usage.Ledger(self.path)
+        self.assertEqual(self.ids(ledger), [1])
+        first = ledger.bytes_read
+        for _ in range(20):
+            ledger.current()
+        self.assertEqual(ledger.bytes_read, first)
+        self.write(turn("b", self.TS, inp=2) + "\n", "a")
+        self.assertEqual(self.ids(ledger), [1, 2])
+        self.assertLess(ledger.bytes_read - first, 1000)
+
+    def test_half_a_line_waits_and_a_repeat_is_not_billed(self):
+        b = turn("b", self.TS, inp=2)
+        self.write(turn("a", self.TS, inp=1) + "\n" + b[:-20])
+        ledger = usage.Ledger(self.path)
+        self.assertEqual(self.ids(ledger), [1])
+        self.write(b[-20:] + "\n" + b + "\n", "a")
+        self.assertEqual(self.ids(ledger), [1, 2])
+
+    def test_a_last_line_without_its_newline_counts_once(self):
+        self.write(turn("", self.TS, inp=1))
+        ledger = usage.Ledger(self.path)
+        self.assertEqual(self.ids(ledger), [1])
+        self.write("\n", "a")
+        self.assertEqual(self.ids(ledger), [1])
+
+    def test_cut_short_rewritten_or_gone_starts_over(self):
+        self.write("".join(turn(f"m{i}", self.TS, inp=i) + "\n" for i in range(5)))
+        ledger = usage.Ledger(self.path)
+        self.assertEqual(self.ids(ledger), [0, 1, 2, 3, 4])
+        self.write(turn("m0", self.TS, inp=7) + "\n")
+        self.assertEqual(self.ids(ledger), [7])
+        self.write("".join(turn(f"q{i}", self.TS, inp=i) + "\n" for i in range(9)))
+        self.assertEqual(self.ids(ledger), list(range(9)))
+        os.remove(self.path)
+        self.assertEqual(self.ids(ledger), [])
+
+
 class ComputeTests(unittest.TestCase):
     def test_windows_and_mix(self):
         now = dt.datetime(2026, 11, 22, 15, 0).astimezone()

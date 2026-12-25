@@ -138,10 +138,10 @@ def _parse_ts(s) -> _dt.datetime | None:
         return None
 
 
-def parse_lines(lines) -> list[Record]:
+def parse_lines(lines, billed: set[str] | None = None) -> list[Record]:
     """One transcript's billable records: assistant turns with usage, each
-    message id once."""
-    billed: set[str] = set()
+    message id once. `billed` carries the ids seen by earlier calls."""
+    billed = set() if billed is None else billed
     out: list[Record] = []
     for line in lines:
         try:
@@ -198,27 +198,84 @@ def projects_dir() -> str:
     return os.path.join(base, "projects")
 
 
-_cache: dict[str, tuple[float, int, list[Record]]] = {}
-_cache_lock = threading.Lock()
-MAX_FILE_BYTES = 64 * 1024 * 1024
+class Ledger:
+    """One transcript's records and how far into it we have read, so a refresh
+    reads only the lines added since. Twin of the Mac's TranscriptLedger: it
+    starts over when the file was replaced, cut shorter or rewritten."""
+
+    ANCHOR = 1024
+
+    def __init__(self, path: str):
+        self.path = path
+        self.lock = threading.Lock()
+        self.bytes_read = 0        # for the tests: proof of not starting over
+        self._reset()
+
+    def _reset(self) -> None:
+        self.stamp: tuple | None = None     # (inode, size, mtime_ns)
+        self.offset = 0
+        self.anchor = b""
+        self.billed: set[str] = set()
+        self.records: list[Record] = []
+
+    def current(self) -> list[Record]:
+        with self.lock:
+            try:
+                with open(self.path, "rb") as f:
+                    self._refresh(f)
+            except OSError:
+                self._reset()
+            return self.records
+
+    def _refresh(self, f) -> None:
+        st = os.fstat(f.fileno())
+        stamp = (st.st_ino, st.st_size, st.st_mtime_ns)
+        if stamp == self.stamp:
+            return
+        if self.stamp and (st.st_ino != self.stamp[0] or st.st_size < self.offset or not self._same_start(f)):
+            self._reset()
+        f.seek(self.offset)
+        new: list[Record] = []
+        for line in f:
+            self.bytes_read += len(line)
+            whole = line.endswith(b"\n")
+            # Most lines, and the largest, are tool output: skip the JSON parse.
+            # Quotes inside a JSON string are escaped, so mentions don't match.
+            if b'"usage"' in line:
+                if not whole and not _is_json(line):
+                    break                   # half written: read it next time
+                new += parse_lines([line], self.billed)
+            elif not whole:
+                break
+            self.offset += len(line)
+        # A new list, never an append: a caller may still be going over the old one.
+        if new:
+            self.records = self.records + new
+        self.stamp = stamp
+        f.seek(max(0, self.offset - self.ANCHOR))
+        self.anchor = f.read(min(self.offset, self.ANCHOR))
+
+    def _same_start(self, f) -> bool:
+        f.seek(self.offset - len(self.anchor))
+        return f.read(len(self.anchor)) == self.anchor
 
 
-def _records(path: str, mtime: float, size: int) -> list[Record]:
-    with _cache_lock:
-        hit = _cache.get(path)
-    if hit and hit[0] == mtime and hit[1] == size:
-        return hit[2]
+def _is_json(line: bytes) -> bool:
     try:
-        with open(path, encoding="utf-8", errors="replace") as f:
-            if size > MAX_FILE_BYTES:
-                f.seek(size - MAX_FILE_BYTES)
-                f.readline()
-            recs = parse_lines(f)
-    except OSError:
-        recs = []
+        json.loads(line)
+        return True
+    except ValueError:
+        return False
+
+
+_cache: dict[str, Ledger] = {}
+_cache_lock = threading.Lock()
+
+
+def _records(path: str) -> list[Record]:
     with _cache_lock:
-        _cache[path] = (mtime, size, recs)
-    return recs
+        ledger = _cache.setdefault(path, Ledger(path))
+    return ledger.current()
 
 
 def compute(root: str | None = None, now: _dt.datetime | None = None) -> Usage:
@@ -243,7 +300,7 @@ def compute(root: str | None = None, now: _dt.datetime | None = None) -> Usage:
             if _dt.datetime.fromtimestamp(st.st_mtime).astimezone() < month_ago:
                 continue
             seen.add(path)
-            for r in _records(path, st.st_mtime, st.st_size):
+            for r in _records(path):
                 if r.ts < month_ago:
                     continue
                 day = r.ts.strftime("%Y-%m-%d")
