@@ -4,6 +4,39 @@ Windows releases are tagged `windows-v<version>` on the
 [releases page](https://github.com/rawsun007/claude-notch/releases). The
 version line is shared with the Linux edition; the Mac app has its own.
 
+## 0.47.1: see what a delete would remove, and lighter cost reads
+
+### Added
+
+- **The red card for a recursive delete names the full path.** `rm -rf build`
+  does not say which build, so ClaudeNotch works it out from the session's
+  folder and any `cd` earlier in the command. Where only the shell can know,
+  such as a variable, the card shows the text as written.
+- **Settings says when hooks are switched off in Claude Code.** The
+  `disableAllHooks` setting stops every card without an error. Reinstall
+  hooks turns them back on and leaves your other settings alone;
+  `--status` reports it and `--enable-hooks` fixes it from a terminal.
+- **What came with a prompt.** A session's row shows how many images and
+  documents its current prompt carried. Needs Claude Code 2.1.348 or later.
+  Only the counts are kept.
+
+### Changed
+
+- **Built-in MCP tools that run commands, write or delete get the red card.**
+  Clicks, keystrokes and reads work as before.
+- **A session's model and context window show from the first tool call**, even
+  without the status line. Needs Claude Code 2.1.345 or later.
+
+### Fixed
+
+- **Cost reads only the new lines of a transcript.** With a daily spending
+  cap on, ClaudeNotch read every recent transcript again once a minute. It
+  now remembers its place in each one.
+- **Long sessions are counted in full.** Only the last 64 MB of a transcript
+  was read, so the cost of a very long session came out too low.
+- **The finished card no longer shows the previous turn's reply** when a turn
+  ended without any text.
+
 ## 0.45.7: the notch stays off your browser tabs
 
 ### Fixed
