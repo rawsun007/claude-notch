@@ -31,6 +31,7 @@ final class EventServer {
 
     // Throttle per-transcript context+cost recomputation (parses the whole file).
     private var meterLastComputed: [String: Date] = [:]
+    private var meterGate = InFlightGate()   // guarded by meterLock
     private let meterLock = NSLock()
 
     // Last plan-limit reading we logged, so a redraw-per-keystroke status line
@@ -60,7 +61,10 @@ final class EventServer {
         guard go else { return }
         workQueue.async { [weak self] in
             guard let self else { return }
+            // The first scan after launch can outlast the interval.
+            guard self.meterLock.withLock({ self.meterGate.begin("today") }) else { return }
             let usage = ClaudeUsageReader.compute()
+            self.meterLock.withLock { _ = self.meterGate.finish("today") }
             let settings = EffortSettings.load()
             Task { @MainActor [weak state = self.state] in
                 state?.noteTodayCost(usage.today.costUSD)
@@ -73,7 +77,8 @@ final class EventServer {
 
     /// Parse a session transcript for its context + cost meter off the main
     /// thread and push it to AppState. `throttle` skips a recompute if one ran
-    /// for this transcript within the interval (the full-file parse isn't free).
+    /// for this transcript within the interval. Only one read per transcript
+    /// runs at a time; a request made meanwhile is folded into it.
     private func pushSessionMeter(transcriptPath path: String, sessionId: String, throttle: TimeInterval = 0) {
         guard !path.isEmpty, EventServer.isAllowedTranscriptPath(path) else { return }
         maybePushTodayCost()
@@ -89,13 +94,16 @@ final class EventServer {
             meterLock.withLock { meterLastComputed[path] = Date() }
         }
         workQueue.async { [weak self] in
-            guard let self, let m = ClaudeUsageReader.sessionMeter(transcriptPath: path) else { return }
-            Task { @MainActor [weak state = self.state] in
-                state?.noteSessionMeter(sessionId: sessionId,
-                                        contextTokens: m.contextTokens,
-                                        costUSD: m.costUSD,
-                                        model: m.model)
-            }
+            guard let self, self.meterLock.withLock({ self.meterGate.begin(path) }) else { return }
+            repeat {
+                guard let m = ClaudeUsageReader.sessionMeter(transcriptPath: path) else { continue }
+                Task { @MainActor [weak state = self.state] in
+                    state?.noteSessionMeter(sessionId: sessionId,
+                                            contextTokens: m.contextTokens,
+                                            costUSD: m.costUSD,
+                                            model: m.model)
+                }
+            } while self.meterLock.withLock({ self.meterGate.finish(path) })
         }
     }
 
