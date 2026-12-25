@@ -111,7 +111,7 @@ enum ClaudeUsageReader {
 
     /// One message's estimated cost, priced per model version with each
     /// cache write at the lifetime it was written with (`ModelPricing`).
-    private static func cost(usage u: [String: Any], input: Int, output: Int, cacheRead: Int, model: String) -> Double {
+    static func cost(usage u: [String: Any], input: Int, output: Int, cacheRead: Int, model: String) -> Double {
         let writes = ModelPricing.cacheWrites(u)
         return ModelPricing.cost(input: input, output: output, cacheRead: cacheRead,
                                  cacheWrite5m: writes.fiveMinute, cacheWrite1h: writes.oneHour, model: model)
@@ -273,22 +273,6 @@ enum ClaudeUsageReader {
     }
 
     /// Finds the most recently used model id by checking the newest transcript files.
-    /// Read a transcript whole, refusing one that is absurdly large.
-    ///
-    /// sessionMeter has always had this guard; parseRecords and lastUsedModel
-    /// did not, and compute() runs parseRecords over every transcript touched
-    /// in the last four weeks, on a thirty-second timer. One oversized file
-    /// meant a full Data plus a full String plus an array of substrings for it,
-    /// repeatedly. The size is asked of the filesystem first so an oversized
-    /// file is never opened at all.
-    static func transcriptText(_ url: URL) -> String? {
-        if let size = (try? FileManager.default
-            .attributesOfItem(atPath: url.path)[.size]) as? Int,
-           size > maxTranscriptBytes { return nil }
-        guard let data = try? Data(contentsOf: url) else { return nil }
-        return String(data: data, encoding: .utf8)
-    }
-
     /// Reads disk — call off the main thread. Returns "" if nothing found.
     static func lastUsedModel() -> String {
         let fm = FileManager.default
@@ -304,22 +288,30 @@ enum ClaudeUsageReader {
             }
         }
         files.sort { $0.mod > $1.mod }
+        // The last turn is at the end, so read from there. The larger slice is
+        // for a file that ends in one very big tool result.
         for (url, _) in files.prefix(3) {
-            guard let text = transcriptText(url) else { continue }
-            for raw in text.split(separator: "\n").reversed() {
-                guard let ld = raw.data(using: .utf8),
-                      let obj = try? JSONSerialization.jsonObject(with: ld) as? [String: Any],
-                      let msg = obj["message"] as? [String: Any],
-                      (msg["role"] as? String) == "assistant",
-                      let model = msg["model"] as? String, !model.isEmpty else { continue }
-                return model
+            for bytes in [1 << 20, 16 << 20] {
+                if let model = FileSlice.tail(url, bytes: bytes).flatMap(lastModel(in:)) { return model }
             }
         }
         return ""
     }
 
+    /// The model of the last assistant turn in a piece of transcript.
+    static func lastModel(in text: String) -> String? {
+        for raw in text.split(separator: "\n").reversed() {
+            guard let obj = try? JSONSerialization.jsonObject(with: Data(raw.utf8)) as? [String: Any],
+                  let msg = obj["message"] as? [String: Any],
+                  (msg["role"] as? String) == "assistant",
+                  let model = msg["model"] as? String, !model.isEmpty else { continue }
+            return model
+        }
+        return nil
+    }
+
     /// One assistant turn's usage, parsed once and kept so the file it came from
-    /// need not be read and JSON-parsed again while it is unchanged. Bucketing
+    /// need not be read and JSON-parsed again (`TranscriptLedger` keeps them). Bucketing
     /// these into the rolling day/week/5h windows is cheap and still happens every
     /// call, because those windows move with the clock; the read and the parse are
     /// the expensive part, and that is what the cache skips.
@@ -331,10 +323,6 @@ enum ClaudeUsageReader {
         let cwd: String
     }
 
-    private struct CachedFile { let mod: Date; let size: Int; let records: [UsageRecord] }
-    private static var fileCache: [String: CachedFile] = [:]
-    private static let fileCacheLock = NSLock()
-
     private static let recordISO: ISO8601DateFormatter = {
         let f = ISO8601DateFormatter(); f.formatOptions = [.withInternetDateTime, .withFractionalSeconds]; return f
     }()
@@ -342,37 +330,9 @@ enum ClaudeUsageReader {
         let f = ISO8601DateFormatter(); f.formatOptions = [.withInternetDateTime]; return f
     }()
 
-    /// Parse one transcript into its billable usage records. Dedupes within the
-    /// file (a turn is written as several lines that repeat the same usage), which
-    /// is enough: message ids are unique to a session, and a session is one file.
-    private static func parseRecords(_ url: URL) -> [UsageRecord] {
-        guard let text = transcriptText(url) else { return [] }
-        var billed = Set<String>()
-        var out: [UsageRecord] = []
-        for line in text.split(separator: "\n") {
-            guard let ld = line.data(using: .utf8),
-                  let obj = try? JSONSerialization.jsonObject(with: ld) as? [String: Any],
-                  let msg = obj["message"] as? [String: Any],
-                  (msg["role"] as? String) == "assistant",
-                  let u = msg["usage"] as? [String: Any],
-                  let tsStr = obj["timestamp"] as? String,
-                  let ts = recordISO.date(from: tsStr) ?? recordISOPlain.date(from: tsStr),
-                  isFirstLine(of: msg, seen: &billed)
-            else { continue }
-            let model = (msg["model"] as? String) ?? "unknown"
-            let input = (u["input_tokens"] as? Int) ?? 0
-            let output = (u["output_tokens"] as? Int) ?? 0
-            let cacheRead = (u["cache_read_input_tokens"] as? Int) ?? 0
-            let cacheCreation = (u["cache_creation_input_tokens"] as? Int) ?? 0
-            let c = cost(usage: u, input: input, output: output, cacheRead: cacheRead, model: model)
-            out.append(UsageRecord(
-                ts: ts,
-                model: model,
-                tokens: Tokens(input: input, output: output, cacheRead: cacheRead, cacheCreation: cacheCreation, costUSD: c),
-                sessionId: obj["sessionId"] as? String,
-                cwd: (obj["cwd"] as? String) ?? ""))
-        }
-        return out
+    static func timestamp(_ value: Any?) -> Date? {
+        guard let s = value as? String else { return nil }
+        return recordISO.date(from: s) ?? recordISOPlain.date(from: s)
     }
 
     /// Parse recent transcripts. Reads files off disk, so call off the main thread.
@@ -394,7 +354,7 @@ enum ClaudeUsageReader {
         let fiveHoursAgo = now.addingTimeInterval(-5 * 3600)
 
         guard let en = fm.enumerator(at: projects,
-                                     includingPropertiesForKeys: [.contentModificationDateKey, .fileSizeKey]) else {
+                                     includingPropertiesForKeys: [.contentModificationDateKey]) else {
             return usage
         }
 
@@ -408,23 +368,14 @@ enum ClaudeUsageReader {
 
         for case let url as URL in en {
             guard url.pathExtension == "jsonl" else { continue }
-            let vals = try? url.resourceValues(forKeys: [.contentModificationDateKey, .fileSizeKey])
+            let vals = try? url.resourceValues(forKeys: [.contentModificationDateKey])
             let mod = vals?.contentModificationDate ?? .distantPast
-            let size = vals?.fileSize ?? 0
             // Skip files untouched in the last four weeks — they can't hold data
             // for either the week totals or the trend chart.
             if mod < monthAgo { continue }
             seenPaths.insert(url.path)
 
-            // Reuse the parse if the file is byte-for-byte the same as last time.
-            let cached = fileCacheLock.withLock { fileCache[url.path] }
-            let records: [UsageRecord]
-            if let cached, cached.mod == mod, cached.size == size {
-                records = cached.records
-            } else {
-                records = parseRecords(url)
-                fileCacheLock.withLock { fileCache[url.path] = CachedFile(mod: mod, size: size, records: records) }
-            }
+            let records = TranscriptLedgers.ledger(for: url.path).currentRecords()
 
             for r in records where r.ts >= monthAgo {
                 let t = r.tokens
@@ -450,9 +401,7 @@ enum ClaudeUsageReader {
             }
         }
 
-        // Drop cache entries for files that have aged out or been removed, so the
-        // cache tracks the working set rather than growing without bound.
-        fileCacheLock.withLock { fileCache = fileCache.filter { seenPaths.contains($0.key) } }
+        TranscriptLedgers.retire(keeping: seenPaths)
 
         usage.sessionsToday = sessionsTodaySet.count
         usage.sessionsWeek = sessionsWeekSet.count
@@ -533,80 +482,22 @@ enum ClaudeUsageReader {
         return min(1, Double(tokens) / Double(window))
     }
 
-    /// Parse ONE session transcript: sum cost across every assistant message and
-    /// take the latest turn's input-side tokens as the live context occupancy.
-    /// Reads the file off disk — call off the main thread. Returns nil if the
-    /// file can't be read or has no assistant usage yet.
-    /// A transcript this big is not a real session — it is either broken or a
-    /// path the app was pointed at to make it read something huge into memory.
-    /// (`transcriptPath` arrives on the hook, so it is not fully under our
-    /// control.) Real transcripts run to tens of megabytes; a quarter of a
-    /// gigabyte is a comfortable ceiling that still refuses the abuse case.
-    static let maxTranscriptBytes = 256 * 1024 * 1024
+    /// A transcript this big is not a real session: it is either broken or a
+    /// path the app was pointed at. (`transcriptPath` arrives on the hook, so it
+    /// is not fully under our control.) It used to be 256 MB, to protect memory
+    /// when files were read whole, and long sessions do pass that: their cost
+    /// then vanished from the meter and from today's total. Reading is in small
+    /// pieces now, so this only bounds the time a first read can take.
+    static let maxTranscriptBytes = 2 << 30
 
+    /// One session's meter: the cost of every assistant message, and the latest
+    /// turn's input-side tokens as the live context occupancy. Reads only what
+    /// was added since the last call, but the first call reads the whole file,
+    /// so call it off the main thread. Nil if the file can't be read or has no
+    /// assistant usage yet.
     static func sessionMeter(transcriptPath path: String) -> SessionMeter? {
-        guard !path.isEmpty else { return nil }
-        guard let text = transcriptText(URL(fileURLWithPath: path)) else { return nil }
-
-        var meter = SessionMeter()
-        var sawUsage = false
-        var billed = Set<String>()   // message.id — see `isFirstLine(of:seen:)`
-        for line in text.split(separator: "\n", omittingEmptySubsequences: true) {
-            guard let ld = line.data(using: .utf8),
-                  let obj = try? JSONSerialization.jsonObject(with: ld) as? [String: Any]
-            else { continue }
-
-            // The compaction boundary. Everything above it is no longer in the
-            // window: the session now holds a summary of it. The occupancy of
-            // the last turn before a compaction is the single most misleading
-            // number the meter can show — it is the reading that made the bar
-            // sit in the red immediately after the compaction that emptied it.
-            //
-            // How full the window is now cannot be known until the next turn
-            // reports its own usage, and 0 is the honest stand-in: it is what
-            // the session is closest to, and the next turn corrects it.
-            if (obj["isCompactSummary"] as? Bool) == true {
-                meter.contextTokens = 0
-                continue
-            }
-
-            guard let msg = obj["message"] as? [String: Any],
-                  (msg["role"] as? String) == "assistant",
-                  let u = msg["usage"] as? [String: Any]
-            else { continue }
-
-            let model = (msg["model"] as? String) ?? meter.model
-            let input = (u["input_tokens"] as? Int) ?? 0
-            let output = (u["output_tokens"] as? Int) ?? 0
-            let cacheRead = (u["cache_read_input_tokens"] as? Int) ?? 0
-            let cacheCreation = (u["cache_creation_input_tokens"] as? Int) ?? 0
-
-            sawUsage = true
-            // Subagent (Task) turns are real spend, so their cost counts — the
-            // 7-day project/usage totals include them, and the session meter has
-            // to agree or the notch's per-session cost never sums to the project
-            // figure. (This skip used to swallow their cost entirely.)
-            //
-            // Charged once per message, not once per line: one API response is
-            // written out as several lines that all repeat the same usage.
-            if isFirstLine(of: msg, seen: &billed) {
-                meter.costUSD += cost(usage: u, input: input, output: output,
-                                      cacheRead: cacheRead, model: model)
-            }
-
-            // But subagents run in their own small, fresh context (shared in the
-            // transcript as `isSidechain: true`), so the live context/model
-            // readings must come only from the MAIN thread's latest turn —
-            // treating a subagent turn as "latest" would crater the occupancy.
-            if (obj["isSidechain"] as? Bool) == true { continue }
-            meter.model = model
-            meter.contextTokens = input + cacheRead + cacheCreation
-        }
-        guard sawUsage else { return nil }
-        // Self-consistent default; callers with the user's ContextWindowMode
-        // recompute via `contextPercent(tokens:model:mode:)`.
-        meter.contextPercent = contextPercent(tokens: meter.contextTokens, model: meter.model, mode: .auto)
-        return meter
+        guard !path.isEmpty, FileManager.default.fileExists(atPath: path) else { return nil }
+        return TranscriptLedgers.ledger(for: path).currentMeter()
     }
 
     static func fmtTokens(_ n: Int) -> String {
