@@ -115,6 +115,11 @@ back as the response.
 - **CodexReader.swift**: parses `~/.codex/sessions` rollout JSONL: usage, plan
   counts (update_plan), last reply.
 - **ClaudeUsageReader.swift**: cost/context math from Claude transcripts.
+- **TranscriptLedger.swift**: the only reader of whole transcripts. Keeps each
+  file's totals and its place in it, so a refresh reads only the lines added
+  since; never read a transcript whole on a hook (they pass 250 MB). Python
+  twin `usage.Ledger`. **InFlightGate.swift**: one meter read per transcript at
+  a time.
 - **SessionResumer.swift**: lists resumable sessions per project (both agents).
 - **SandboxReader.swift**: whether a session's tool calls run sandboxed, read
   from the settings chain (user / project / local / managed) for its cwd, plus
