@@ -2070,18 +2070,9 @@ struct SettingsView: View {
     /// of the same kind is the obvious way to write a patch's notes and it
     /// renders as two identical headings on the About page.
     static let whatsNew: [ChangeGroup] = [
-        ChangeGroup(kind: .added, items: [
-        "The red card for a recursive rm names the full path it would delete, worked out from the session's folder and any cd in the command.",
-        "Settings says when hooks are switched off in Claude Code (disableAllHooks), which stops every card, and turns them back on in one click.",
-        "A paperclip on a session's row shows how many images and documents came with its current prompt.",
-        "Settings says when Claude Code's lifetime token count is too high, and how to correct it. Versions before 2.1.354 counted some responses more than once.",
-        ]),
-        ChangeGroup(kind: .changed, items: [
-        "Tools on Claude Desktop's built-in MCP servers that run commands, write or delete get the red card, even with an Always Allow rule.",
-        "A session without ClaudeNotch's status line shows its model and context window from the first tool call.",
-        ]),
         ChangeGroup(kind: .fixed, items: [
-        "The effort level shown when a session starts is the one saved for its model, as Claude Code now stores it.",
+        "ClaudeNotch no longer uses a lot of processor time and memory during a long session. It read the session's whole transcript again after most tool calls; now it reads only the new lines.",
+        "The cost of a very long session no longer disappears from the notch and from today's total. Transcripts over 256 MB were skipped.",
         ]),
     ]
 }
