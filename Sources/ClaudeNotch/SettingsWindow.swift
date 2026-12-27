@@ -2071,8 +2071,8 @@ struct SettingsView: View {
     /// renders as two identical headings on the About page.
     static let whatsNew: [ChangeGroup] = [
         ChangeGroup(kind: .fixed, items: [
-        "ClaudeNotch no longer uses a lot of processor time and memory during a long session. It read the session's whole transcript again after most tool calls; now it reads only the new lines.",
-        "The cost of a very long session no longer disappears from the notch and from today's total. Transcripts over 256 MB were skipped.",
+        "The \"no CLAUDE.md\" warning no longer appears for a project that has one. ClaudeNotch looked in whichever folder the session was working in at that moment; now it looks from the folder the session was started in, and in the folders above it.",
+        "The warning about a long or old CLAUDE.md follows the same rule, and appears once per file.",
         ]),
     ]
 }
