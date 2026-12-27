@@ -19,7 +19,7 @@ import Foundation
 enum ProjectInstructions {
 
     /// The names Claude Code reads, in the order it prefers them.
-    static let fileNames = ["CLAUDE.md", "CLAUDE.local.md", "AGENTS.md"]
+    static let fileNames = ["CLAUDE.md", ".claude/CLAUDE.md", "CLAUDE.local.md", "AGENTS.md"]
 
     /// Old enough that it is probably describing a codebase that has moved.
     ///
@@ -39,17 +39,39 @@ enum ProjectInstructions {
         case unknown
     }
 
+    /// Every folder whose instructions reach a session started in `dir`:
+    /// itself, then each parent, nearest first.
+    ///
+    /// Claude Code reads parents too, so a session opened in `app/src` is
+    /// covered by `app/CLAUDE.md`. The walk stops short of the home folder: a
+    /// file there is about the person, not about this project.
+    nonisolated static func searchFolders(from dir: String, home: String = NSHomeDirectory()) -> [String] {
+        var folders = [dir]
+        var parent = (dir as NSString).deletingLastPathComponent
+        while dir != home, !parent.isEmpty, parent != "/", parent != home {
+            folders.append(parent)
+            parent = (parent as NSString).deletingLastPathComponent
+        }
+        return folders
+    }
+
+    /// `cwd` is the folder the session was started in, not the one its shell
+    /// has wandered into since. See `LiveSession.projectRoot`.
     nonisolated static func status(cwd: String, now: Date = Date(),
+                                   home: String = NSHomeDirectory(),
                                    fileManager: FileManager = .default) -> Status {
-        let dir = cwd.trimmingCharacters(in: .whitespacesAndNewlines)
+        var dir = cwd.trimmingCharacters(in: .whitespacesAndNewlines)
+        while dir.count > 1, dir.hasSuffix("/") { dir.removeLast() }
         guard !dir.isEmpty, dir != "/" else { return .unknown }
         var isDir: ObjCBool = false
         guard fileManager.fileExists(atPath: dir, isDirectory: &isDir), isDir.boolValue else {
             return .unknown
         }
 
-        for name in fileNames {
-            let path = (dir as NSString).appendingPathComponent(name)
+        let candidates = searchFolders(from: dir, home: home).flatMap { folder in
+            fileNames.map { (folder as NSString).appendingPathComponent($0) }
+        }
+        for path in candidates {
             guard fileManager.fileExists(atPath: path) else { continue }
             let modified = (try? fileManager.attributesOfItem(atPath: path)[.modificationDate] as? Date) ?? nil
             guard let modified else { return .current(path: path) }
@@ -59,7 +81,44 @@ enum ProjectInstructions {
             // direction.
             return age > staleAfter ? .stale(path: path, age: age) : .current(path: path)
         }
-        return .missing
+        // The home folder is where a session starts when it is not about any one
+        // project, so there is no project there to be missing a file.
+        return dir == home ? .unknown : .missing
+    }
+
+    // MARK: - Where a session was started
+
+    /// The folder name Claude Code files a project's transcripts under: the
+    /// path, with everything but ASCII letters and digits turned into a dash.
+    nonisolated static func transcriptFolderName(for path: String) -> String {
+        String(path.utf16.map { unit -> Character in
+            switch unit {
+            case 48...57, 65...90, 97...122: return Character(UnicodeScalar(UInt8(unit)))
+            default: return "-"
+            }
+        })
+    }
+
+    /// The project folder in a `.../projects/<folder>/<session>.jsonl` path, or
+    /// nil for an agent that files its transcripts some other way.
+    nonisolated static func transcriptFolder(in transcriptPath: String) -> String? {
+        let parts = (transcriptPath as NSString).pathComponents
+        guard let i = parts.lastIndex(of: "projects"), i + 2 < parts.count else { return nil }
+        return parts[i + 1]
+    }
+
+    /// The folder a session was started in, given where its shell is now.
+    ///
+    /// The transcript stays filed under the start folder however far the shell
+    /// moves, so the answer is whichever of `cwd` and its parents has that name.
+    /// Nil when none does: the shell has left the project altogether.
+    nonisolated static func startFolder(cwd: String, transcriptFolder: String) -> String? {
+        var at = cwd
+        while at.count > 1 {
+            if transcriptFolderName(for: at) == transcriptFolder { return at }
+            at = (at as NSString).deletingLastPathComponent
+        }
+        return nil
     }
 
     /// Whether this is worth saying anything about.
