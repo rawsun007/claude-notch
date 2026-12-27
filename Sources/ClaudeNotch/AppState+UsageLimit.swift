@@ -236,16 +236,21 @@ extension AppState {
     ///
     /// Keyed on the directory rather than the session: the answer is a property
     /// of the project, and hearing it again for every session opened in the
-    /// same repo is how a fair point becomes nagging.
+    /// same repo is how a fair point becomes nagging. The directory is the one
+    /// the session was started in: its shell visits subfolders and other repos,
+    /// and none of those are missing anything this session needs (#13).
     func adviseProjectInstructionsIfNeeded(sessionId: String, cwd: String = "") {
         guard compactAdviceEnabled else { return }   // same "should the app nudge" switch
         let key = sessionKey(sessionId: sessionId, cwd: cwd)
-        guard let session = sessions[key], !session.cwd.isEmpty else { return }
-        guard !instructionAdviceGiven.contains(session.cwd) else { return }
+        guard let session = sessions[key], let root = session.projectRoot, !root.isEmpty else { return }
+        guard !instructionAdviceGiven.contains(root) else { return }
 
-        let status = ProjectInstructions.status(cwd: session.cwd)
+        let status = ProjectInstructions.status(cwd: root)
         guard ProjectInstructions.worthAdvising(status, toolCalls: session.toolCallCount) else { return }
-        instructionAdviceGiven.insert(session.cwd)
+        instructionAdviceGiven.insert(root)
+        // Two sessions started in two subfolders share the one old file.
+        if case .stale(let path, _) = status,
+           !instructionAdviceGiven.insert(path).inserted { return }
 
         enqueuePermission(PermissionRequest(
             kind: .notification,
@@ -253,7 +258,7 @@ extension AppState {
             detail: ProjectInstructions.detail(status),
             toolName: "Instructions",
             source: "ClaudeNotch",
-            cwd: session.cwd,
+            cwd: root,
             resolver: { _, _ in }))
     }
 }
