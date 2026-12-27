@@ -14,25 +14,27 @@ extension AppState {
     func adviseInstructionsBloatIfNeeded(sessionId: String, cwd: String = "") {
         guard compactAdviceEnabled else { return }
         let key = sessionKey(sessionId: sessionId, cwd: cwd)
-        guard let session = sessions[key], !session.cwd.isEmpty else { return }
+        guard let session = sessions[key], let root = session.projectRoot, !root.isEmpty else { return }
         guard session.toolCallCount >= ProjectInstructions.toolCallsBeforeAdvising else { return }
-        guard !instructionBloatAdvised.contains(session.cwd) else { return }
+        guard !instructionBloatAdvised.contains(root) else { return }
 
         // Only a file that exists and is current: a missing or stale one is
         // already somebody else's card, and two cards about one file is noise.
-        guard case .current(let path) = ProjectInstructions.status(cwd: session.cwd),
+        guard case .current(let path) = ProjectInstructions.status(cwd: root),
               let finding = InstructionsBloat.read(path: path),
               finding.worthSaying
         else { return }
 
-        instructionBloatAdvised.insert(session.cwd)
+        instructionBloatAdvised.insert(root)
+        // Two sessions started in two subfolders share the one long file.
+        guard instructionBloatAdvised.insert(path).inserted else { return }
         enqueuePermission(PermissionRequest(
             kind: .notification,
             title: InstructionsBloat.cardTitle(finding),
             detail: InstructionsBloat.cardDetail(finding),
             toolName: "Instructions",
             source: "ClaudeNotch",
-            cwd: session.cwd,
+            cwd: root,
             resolver: { _, _ in }))
     }
 }
