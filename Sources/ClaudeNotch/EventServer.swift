@@ -554,9 +554,11 @@ final class EventServer {
         guard !cwd.isEmpty else { return }
         let sessionId = (payload["session_id"] as? String) ?? ""
         let permissionMode = (payload["permission_mode"] as? String) ?? ""
+        let transcriptPath = (payload["transcript_path"] as? String) ?? ""
         Task { @MainActor [weak state] in
             let frontBID = Self.capturedOriginator(state: state)
             state?.noteSession(cwd: cwd, sessionId: sessionId, originatorBundleID: frontBID)
+            state?.noteProjectRoot(sessionId: sessionId, cwd: cwd, transcriptPath: transcriptPath)
             // Every hook comes through here, which makes it the one place that
             // sees a session waiting out a usage limit start working again.
             // The restart is not announced by anything: the turn simply

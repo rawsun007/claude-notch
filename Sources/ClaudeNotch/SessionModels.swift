@@ -35,6 +35,11 @@ struct LiveSession: Identifiable, Equatable {
     var id: String
     var cwd: String
     var project: String            // basename of cwd
+    // The folder the session was started in. `cwd` follows the shell, so it ends
+    // up in subfolders and in other repos, and none of those are the project the
+    // session belongs to. Nil until a hook has said where the session is; empty
+    // when it is known to have started somewhere we have not seen yet.
+    var projectRoot: String? = nil
     var status: String             // same vocabulary as claudeActionStatus
     var activity: String           // last "Bash: ls" style line
     var lastResponse: String       // snippet for the row

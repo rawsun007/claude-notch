@@ -53,6 +53,7 @@ extension AppState {
             session.cwd = normCwd
             session.project = (normCwd as NSString).lastPathComponent
         }
+        if session.projectRoot == nil, !normCwd.isEmpty { session.projectRoot = normCwd }
         mutate(&session)
         if stampHook {
             let now = Date()
@@ -68,6 +69,23 @@ extension AppState {
                 .map(\.id)
             for k in drop { sessions.removeValue(forKey: k) }
         }
+    }
+
+    /// Correct the folder a session was started in from where its transcript is
+    /// filed.
+    ///
+    /// The first folder we hear about is usually the right one, but not when the
+    /// app opened halfway through a session that had already moved. A transcript
+    /// path that names no project folder says nothing, and the first folder
+    /// stands.
+    func noteProjectRoot(sessionId: String, cwd: String, transcriptPath: String) {
+        guard let folder = ProjectInstructions.transcriptFolder(in: transcriptPath) else { return }
+        let key = sessionKey(sessionId: sessionId, cwd: cwd)
+        guard let session = sessions[key] else { return }
+        if let root = session.projectRoot,
+           ProjectInstructions.transcriptFolderName(for: root) == folder { return }
+        let root = ProjectInstructions.startFolder(cwd: Self.normalizedCwd(cwd), transcriptFolder: folder) ?? ""
+        if session.projectRoot != root { sessions[key]?.projectRoot = root }
     }
 
     /// Whether the app is frontmost. `NSApp` is an implicitly-unwrapped
