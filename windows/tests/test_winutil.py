@@ -26,6 +26,47 @@ class FullscreenTests(unittest.TestCase):
         self.assertFalse(winutil.window_under_notch(123))
 
 
+class ForegroundTests(unittest.TestCase):
+    def fake_user32(self, foreground=4242, iconic=False, valid=True):
+        user32 = mock.Mock()
+        user32.IsWindow.return_value = valid
+        user32.IsIconic.return_value = iconic
+        user32.GetForegroundWindow.return_value = foreground
+        return user32
+
+    def test_restores_a_minimized_window_before_activation(self):
+        user32 = self.fake_user32(iconic=True)
+        with mock.patch.object(winutil, "ON_WINDOWS", True), \
+                mock.patch.object(winutil, "_user32", user32, create=True):
+            self.assertTrue(winutil.set_foreground(4242))
+        user32.ShowWindow.assert_called_once_with(4242, winutil.SW_RESTORE)
+        user32.SetForegroundWindow.assert_called_once_with(4242)
+
+    def test_activates_an_already_open_window_without_restoring_it(self):
+        user32 = self.fake_user32()
+        with mock.patch.object(winutil, "ON_WINDOWS", True), \
+                mock.patch.object(winutil, "_user32", user32, create=True):
+            self.assertTrue(winutil.set_foreground(4242))
+        user32.ShowWindow.assert_not_called()
+        user32.SetForegroundWindow.assert_called_once_with(4242)
+
+    def test_rejects_an_invalid_or_unavailable_window_handle(self):
+        user32 = self.fake_user32(valid=False)
+        with mock.patch.object(winutil, "ON_WINDOWS", True), \
+                mock.patch.object(winutil, "_user32", user32, create=True):
+            self.assertFalse(winutil.set_foreground(4242))
+            self.assertFalse(winutil.set_foreground(0))
+        user32.SetForegroundWindow.assert_not_called()
+
+    def test_reports_when_windows_does_not_activate_the_window(self):
+        user32 = self.fake_user32(foreground=9000)
+        user32.SetForegroundWindow.return_value = False
+        with mock.patch.object(winutil, "ON_WINDOWS", True), \
+                mock.patch.object(winutil, "_user32", user32, create=True):
+            self.assertFalse(winutil.set_foreground(4242))
+        user32.SetForegroundWindow.assert_called_once_with(4242)
+
+
 class ClickThroughTests(unittest.TestCase):
     def test_sets_and_clears_transparent_on_a_layered_window(self):
         base = winutil.WS_EX_LAYERED | winutil.WS_EX_TOOLWINDOW | winutil.WS_EX_NOACTIVATE

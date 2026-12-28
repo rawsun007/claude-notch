@@ -1117,8 +1117,16 @@ class Overlay(QWidget):
             return
         if what == "open":
             hwnd = self._originators.get(t.id) or 0
-            if hwnd:
-                winutil.set_foreground(hwnd)
+            if not winutil.is_window(hwnd):
+                fallback = self._last_foreign
+                hwnd = fallback if fallback != hwnd else 0
+            if not hwnd or not winutil.set_foreground(hwnd):
+                button = self.buttons.get("open")
+                if button is not None:
+                    button.setText("Focus failed")
+                    button.setToolTip("The IDE window is unavailable or Windows refused to activate it. "
+                                      "Open the IDE from the taskbar.")
+                return
         self._originators.pop(t.id, None)
         self.state.dismiss_toast(t.id)
 
