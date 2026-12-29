@@ -255,7 +255,7 @@ class OverlayTests(unittest.TestCase):
         fg.assert_called_once_with(4242)
         self.assertEqual(len(self.state.toasts), 1)
         self.assertEqual(self.overlay._view, "toast")
-        self.assertEqual(button.text(), "Focus failed")
+        self.assertEqual(button.label, "Focus failed")
         self.assertIn("taskbar", button.toolTip())
 
     def test_a_question_waits_ahead_of_a_permission(self):

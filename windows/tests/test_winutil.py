@@ -50,6 +50,21 @@ class ForegroundTests(unittest.TestCase):
         user32.ShowWindow.assert_not_called()
         user32.SetForegroundWindow.assert_called_once_with(4242)
 
+    def test_waits_briefly_for_a_delayed_foreground_switch(self):
+        user32 = self.fake_user32(foreground=9000)
+        calls = 0
+
+        def foreground():
+            nonlocal calls
+            calls += 1
+            return 9000 if calls < 3 else 4242
+
+        user32.GetForegroundWindow.side_effect = foreground
+        with mock.patch.object(winutil, "ON_WINDOWS", True), \
+                mock.patch.object(winutil, "_user32", user32, create=True):
+            self.assertTrue(winutil.set_foreground(4242))
+        self.assertGreaterEqual(calls, 3)
+
     def test_rejects_an_invalid_or_unavailable_window_handle(self):
         user32 = self.fake_user32(valid=False)
         with mock.patch.object(winutil, "ON_WINDOWS", True), \

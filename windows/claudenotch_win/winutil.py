@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import ctypes
 import sys
+import time
 
 GWL_EXSTYLE = -20
 WS_EX_TOPMOST = 0x00000008
@@ -130,6 +131,9 @@ def set_foreground(hwnd: int) -> bool:
     if _user32.IsIconic(hwnd):
         _user32.ShowWindow(hwnd, SW_RESTORE)
     _user32.SetForegroundWindow(hwnd)
+    deadline = time.monotonic() + 0.3
+    while foreground_window() != hwnd and time.monotonic() < deadline:
+        time.sleep(0.02)
     return foreground_window() == hwnd
 
 
