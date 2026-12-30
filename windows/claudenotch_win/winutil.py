@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import ctypes
 import sys
+import time
 
 GWL_EXSTYLE = -20
 WS_EX_TOPMOST = 0x00000008
@@ -18,6 +19,7 @@ WS_EX_LAYERED = 0x00080000
 
 SWP_NOSIZE, SWP_NOMOVE, SWP_NOACTIVATE, SWP_FRAMECHANGED = 0x0001, 0x0002, 0x0010, 0x0020
 HWND_TOPMOST = -1
+SW_RESTORE = 9
 
 # SHQueryUserNotificationState results.
 QUNS_NOT_PRESENT = 1
@@ -48,7 +50,12 @@ if ON_WINDOWS:
     _user32.SetWindowPos.argtypes = [wintypes.HWND, wintypes.HWND, ctypes.c_int, ctypes.c_int,
                                      ctypes.c_int, ctypes.c_int, ctypes.c_uint]
     _user32.GetForegroundWindow.restype = wintypes.HWND
+    _user32.IsWindow.argtypes = [wintypes.HWND]
+    _user32.IsWindow.restype = wintypes.BOOL
     _user32.SetForegroundWindow.argtypes = [wintypes.HWND]
+    _user32.SetForegroundWindow.restype = wintypes.BOOL
+    _user32.ShowWindow.argtypes = [wintypes.HWND, ctypes.c_int]
+    _user32.ShowWindow.restype = wintypes.BOOL
     _user32.GetTopWindow.restype = wintypes.HWND
     _user32.GetTopWindow.argtypes = [wintypes.HWND]
     _user32.GetWindow.restype = wintypes.HWND
@@ -113,9 +120,21 @@ def foreground_window() -> int:
     return int(_user32.GetForegroundWindow() or 0) if ON_WINDOWS else 0
 
 
-def set_foreground(hwnd: int) -> None:
-    if ON_WINDOWS and hwnd:
-        _user32.SetForegroundWindow(hwnd)
+def is_window(hwnd: int) -> bool:
+    return bool(ON_WINDOWS and hwnd and _user32.IsWindow(hwnd))
+
+
+def set_foreground(hwnd: int) -> bool:
+    """Restore and activate a live window; report whether it became foreground."""
+    if not is_window(hwnd):
+        return False
+    if _user32.IsIconic(hwnd):
+        _user32.ShowWindow(hwnd, SW_RESTORE)
+    _user32.SetForegroundWindow(hwnd)
+    deadline = time.monotonic() + 0.3
+    while foreground_window() != hwnd and time.monotonic() < deadline:
+        time.sleep(0.02)
+    return foreground_window() == hwnd
 
 
 def notification_state() -> int:

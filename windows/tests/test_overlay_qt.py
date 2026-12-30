@@ -206,12 +206,57 @@ class OverlayTests(unittest.TestCase):
         from unittest import mock
         from claudenotch_win import winutil
         self.overlay._last_foreign = 4242
-        with mock.patch.object(winutil, "foreground_window", return_value=0),                 mock.patch.object(winutil, "set_foreground") as fg:
+        with mock.patch.object(winutil, "foreground_window", return_value=0), \
+                mock.patch.object(winutil, "is_window", return_value=True), \
+                mock.patch.object(winutil, "set_foreground", return_value=True) as fg:
             self.state.handle_event({"hook_event_name": "Notification", "message": "Claude needs input"})
             self.app.processEvents()
             self.overlay.buttons["open"].click()
         fg.assert_called_once_with(4242)
         self.assertEqual(self.state.toasts, [])
+
+    def test_open_ide_prefers_the_saved_window_over_the_last_foreign_window(self):
+        from unittest import mock
+        from claudenotch_win import winutil
+        self.overlay._last_foreign = 9000
+        with mock.patch.object(winutil, "foreground_window", return_value=4242), \
+                mock.patch.object(winutil, "is_window", return_value=True), \
+                mock.patch.object(winutil, "set_foreground", return_value=True) as fg:
+            self.state.handle_event({"hook_event_name": "Notification", "message": "Claude needs input"})
+            self.app.processEvents()
+            self.overlay.buttons["open"].click()
+        fg.assert_called_once_with(4242)
+        self.assertEqual(self.state.toasts, [])
+
+    def test_open_ide_uses_last_foreign_if_the_saved_window_is_gone(self):
+        from unittest import mock
+        from claudenotch_win import winutil
+        self.overlay._last_foreign = 9000
+        with mock.patch.object(winutil, "foreground_window", return_value=4242), \
+                mock.patch.object(winutil, "is_window", side_effect=lambda hwnd: hwnd == 9000), \
+                mock.patch.object(winutil, "set_foreground", return_value=True) as fg:
+            self.state.handle_event({"hook_event_name": "Notification", "message": "Claude needs input"})
+            self.app.processEvents()
+            self.overlay.buttons["open"].click()
+        fg.assert_called_once_with(9000)
+        self.assertEqual(self.state.toasts, [])
+
+    def test_open_ide_keeps_the_notice_and_shows_feedback_when_activation_fails(self):
+        from unittest import mock
+        from claudenotch_win import winutil
+        self.overlay._last_foreign = 9000
+        with mock.patch.object(winutil, "foreground_window", return_value=4242), \
+                mock.patch.object(winutil, "is_window", return_value=True), \
+                mock.patch.object(winutil, "set_foreground", return_value=False) as fg:
+            self.state.handle_event({"hook_event_name": "Notification", "message": "Claude needs input"})
+            self.app.processEvents()
+            button = self.overlay.buttons["open"]
+            button.click()
+        fg.assert_called_once_with(4242)
+        self.assertEqual(len(self.state.toasts), 1)
+        self.assertEqual(self.overlay._view, "toast")
+        self.assertEqual(button.label, "Focus failed")
+        self.assertIn("taskbar", button.toolTip())
 
     def test_a_question_waits_ahead_of_a_permission(self):
         self.perm()
