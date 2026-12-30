@@ -4,6 +4,23 @@ Windows releases are tagged `windows-v<version>` on the
 [releases page](https://github.com/rawsun007/claude-notch/releases). The
 version line is shared with the Linux edition; the Mac app has its own.
 
+## 0.47.2: Open IDE brings your window back
+
+### Fixed
+
+- **Open IDE brings back a minimized window.** The button, on the
+  notice and done cards, only asked Windows to switch, so a minimized window
+  stayed in the taskbar. It is now restored first, then brought to the front.
+- **A closed window has a fallback.** If the window you were in is gone, the
+  button takes you to the last other window you used.
+- **The card stays when Windows refuses to switch.** It used to go away as
+  if it had worked. The button now says "Focus failed", and its tooltip tells
+  you to open the window from the taskbar.
+
+Reported in [#14](https://github.com/rawsun007/claude-notch/issues/14), fixed
+by [Divyanshudevtalla](https://github.com/Divyanshudevtalla) in
+[#15](https://github.com/rawsun007/claude-notch/pull/15).
+
 ## 0.47.1: see what a delete would remove, and lighter cost reads
 
 ### Added
